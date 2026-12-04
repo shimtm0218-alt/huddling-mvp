@@ -1,0 +1,20 @@
+# 비밀 키 (절대 GitHub에 올리지 않는다)
+.env
+.env.*
+!.env.example
+
+# 티켓 이미지 등 개인정보가 담긴 업로드 파일
+uploads/
+tickets/
+
+# 의존성, 빌드 결과
+node_modules/
+.next/
+dist/
+
+# 기타
+.DS_Store
+*.log
+
+# 보관용 (커밋하지 않음)
+.archive/

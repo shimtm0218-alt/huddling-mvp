@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>re:me BOOK</title>
+<style>
+:root{
+  --bg:#ffffff; --surface:#f7f7f7; --card:#ffffff; --ink:#222222; --muted:#717171; --line:#ebebeb;
+  --accent:#c2562d; --accent-ink:#ffffff; --chip:#ffffff; --chip-on:#222222; --chip-on-ink:#ffffff; --danger:#c13515;
+  --lens:#fdece4; --lens-ink:#8a3a1c;
+  --shadow:0 2px 8px rgba(0,0,0,.08); --shadow-lg:0 8px 28px rgba(0,0,0,.18);
+  --t0:#fde8de;--t0f:#8a3a1c; --t1:#e6f0e4;--t1f:#34602e; --t2:#e4edf7;--t2f:#2b4f7a; --t3:#f6ecd2;--t3f:#7a5a12;
+  --t4:#efe6f5;--t4f:#5b3a7a; --t5:#fbe4ea;--t5f:#8a2c47; --t6:#e2f1f0;--t6f:#245f5b; --t7:#eeeae4;--t7f:#4d453c;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#161412; --surface:#1f1c1a; --card:#1f1c1a; --ink:#f3efea; --muted:#a39a90; --line:#322d2a;
+    --accent:#e0795a; --accent-ink:#161412; --chip:#1f1c1a; --chip-on:#f3efea; --chip-on-ink:#161412; --danger:#f2b8b5;
+    --lens:#3b2219; --lens-ink:#f0b79f;
+    --shadow:0 2px 8px rgba(0,0,0,.5); --shadow-lg:0 8px 28px rgba(0,0,0,.6);
+    --t0:#3b2219;--t0f:#f0b79f; --t1:#223224;--t1f:#b7d9b0; --t2:#1f2c3d;--t2f:#a9c7ea; --t3:#3a3015;--t3f:#e8d08a;
+    --t4:#2e2338;--t4f:#d6bdea; --t5:#3b2029;--t5f:#efb2c3; --t6:#1c3331;--t6f:#9ed5d0; --t7:#2c2925;--t7f:#d7d0c6;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+.hide{display:none!important}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+/* 상단 바 */
+.topbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:16px;height:58px}
+.brand{font-weight:800;font-size:19px;color:var(--accent);letter-spacing:-.03em;flex:1}
+.dtabs{display:none;gap:4px}
+.dtabs button{border:0;background:transparent;color:var(--muted);padding:8px 16px;font-size:15px;border-radius:999px;cursor:pointer}
+.dtabs button.on{color:var(--ink);font-weight:700;background:var(--surface)}
+.newbtn{display:none}
+main{padding:16px 0 120px}
+
+/* 하단 탭 바 (모바일) */
+.btabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:6px 0 calc(8px + env(safe-area-inset-bottom))}
+.btabs button{flex:1;border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:4px 0;cursor:pointer}
+.btabs button.on{color:var(--accent);font-weight:700}
+.btabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-size:28px;line-height:1;box-shadow:var(--shadow-lg);cursor:pointer;z-index:7}
+@media (min-width:768px){
+  .dtabs{display:flex}.newbtn{display:inline-block}.btabs{display:none}.fab{display:none}
+  main{padding-bottom:60px}.bar{height:68px}.brand{flex:0 0 auto}.dtabs{margin:0 auto}
+}
+
+/* 버튼, 칩, 태그 */
+.btn{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:12px;cursor:pointer;font-size:14px}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:5px 12px;font-size:12px}
+.btn[disabled]{opacity:.6;cursor:default}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;user-select:none;display:inline-block;white-space:nowrap}
+.chip:hover{border-color:var(--ink)}
+.chip.on{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+.chip .x{margin-left:8px;opacity:.6}
+.tag{display:inline-block;background:var(--surface);border-radius:999px;padding:3px 11px;font-size:12px}
+.tag.lens{background:var(--lens);color:var(--lens-ink)}
+.src{font-size:12px;color:var(--muted)}
+.sub{font-size:12px;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sep{flex:0 0 1px;align-self:stretch;background:var(--line);margin:2px 4px}
+h3{font-size:16px;margin:26px 0 10px}
+
+/* 검색, 카테고리 */
+.searchpill{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:999px;padding:11px 20px;box-shadow:var(--shadow);background:var(--card);margin:4px auto 16px;max-width:560px}
+.searchpill svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;flex:0 0 auto}
+.searchpill input{border:0;outline:0;background:transparent;flex:1;font-size:15px;min-width:0}
+.catrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.catrow::-webkit-scrollbar{display:none}
+.catrow .chip{flex:0 0 auto}
+.privacy{font-size:12px;color:var(--muted);background:var(--surface);border-radius:12px;padding:9px 14px;margin-bottom:14px}
+
+/* 카드 격자 */
+.grid{display:grid;grid-template-columns:1fr;gap:26px 20px}
+@media (min-width:620px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:980px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{cursor:pointer}
+.media{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:var(--surface)}
+.media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.card:hover .media img{transform:scale(1.03)}
+.media.typo{display:flex;align-items:center;padding:22px 24px}
+.media.typo .oneline{margin:0;font-size:17px;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;color:inherit}
+.media.typo .oneline.empty{font-weight:500;font-size:15px;opacity:.7}
+.phmsg{position:absolute;left:12px;bottom:12px;font-size:12px;color:var(--muted)}
+.heart{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.88);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.heart svg{width:19px;height:19px;fill:rgba(0,0,0,.3);stroke:#fff;stroke-width:2}
+.heart.on svg{fill:var(--accent);stroke:var(--accent)}
+.cbody{padding:11px 2px 0}
+.oneline{font-size:16px;font-weight:600;margin:2px 0 8px;word-break:keep-all}
+.oneline.empty{color:var(--muted);font-weight:400;font-size:14px}
+.cbody .oneline{margin:0 0 4px;font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cmeta{font-size:13px;color:var(--muted);line-height:1.5}
+.tone0{background:var(--t0);color:var(--t0f)}.tone1{background:var(--t1);color:var(--t1f)}.tone2{background:var(--t2);color:var(--t2f)}
+.tone3{background:var(--t3);color:var(--t3f)}.tone4{background:var(--t4);color:var(--t4f)}.tone5{background:var(--t5);color:var(--t5f)}
+.tone6{background:var(--t6);color:var(--t6f)}.tone7{background:var(--t7);color:var(--t7f)}
+.empty-state{text-align:center;color:var(--muted);padding:56px 8px}
+.empty-state b{color:var(--ink)}
+
+/* 시트 (모바일은 전체 화면, 웹은 가운데 창) */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.overlay.show{display:flex}
+.sheet{background:var(--bg);width:100%;height:100%;overflow:auto;padding:14px 18px 44px;max-width:760px}
+@media (min-width:640px){.overlay{align-items:center}.sheet{height:auto;max-height:90vh;border-radius:22px;padding:22px 28px 34px;box-shadow:var(--shadow-lg)}}
+.sheet h2{font-size:21px;margin:0 0 10px;line-height:1.4;word-break:keep-all}
+.dhead{display:flex;align-items:center;gap:8px;position:sticky;top:-14px;background:var(--bg);padding:8px 0 10px;z-index:2}
+.dhead .grow{flex:1}
+.iconbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;font-size:15px}
+.iconbtn:hover{border-color:var(--ink)}
+.iconbtn svg{width:19px;height:19px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
+.iconbtn.on svg{fill:var(--accent);stroke:var(--accent)}
+.detail-text{white-space:pre-wrap;background:var(--surface);border-radius:16px;padding:16px;font-size:15px;line-height:1.8;word-break:keep-all;overflow-wrap:anywhere}
+.detail-img{display:block;width:100%;height:auto;border-radius:18px;margin:2px 0 16px;cursor:zoom-in}
+@media (min-width:640px){.detail-img{width:auto;max-width:100%;max-height:58vh;margin:2px auto 16px}}
+
+/* 폼 */
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.field input[type=text],.field textarea,.field select,.sheet textarea.plain{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:15px}
+.field textarea{min-height:150px;resize:vertical}
+.field textarea.short{min-height:76px}
+.box{background:var(--surface);border-radius:16px;padding:14px;margin-bottom:16px}
+
+/* 복습, 설정, 검사 */
+.review{text-align:center;padding:34px 18px;max-width:640px;margin:0 auto;background:var(--surface);border-radius:24px}
+.review .oneline{font-size:22px;margin:20px 0;line-height:1.5}
+.cta{background:var(--surface);border-radius:20px;padding:18px;margin-bottom:16px}
+.cta b{font-size:16px}
+.cta p{margin:6px 0 12px;font-size:13px;color:var(--muted)}
+.typecard{background:var(--surface);border-radius:22px;padding:22px;text-align:center;margin-bottom:16px}
+.typecard .tname{font-size:26px;font-weight:800;margin:4px 0;color:var(--accent)}
+.typecard p{margin:6px 0;font-size:14px}
+.qbar{height:6px;background:var(--surface);border-radius:3px;margin:8px 0 20px;overflow:hidden}
+.qbar i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.qbtn{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:18px;margin-bottom:12px;font-size:16px;cursor:pointer}
+.qbtn:hover{border-color:var(--ink)}
+.stylelist{list-style:none;padding:0;margin:8px 0;text-align:left;font-size:13px}
+.stylelist li{padding:6px 0;border-bottom:1px solid var(--line)}
+.detail-wrap{max-width:760px}
+#app.narrow{max-width:760px}
+
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90%}
+.toast.show{opacity:.95}
+@media (min-width:768px){.toast{bottom:40px}}
+
+/* ===== 새 공통 요소 (테마와 무관) ===== */
+:root{--serif:"AppleMyungjo","Noto Serif KR","Nanum Myeongjo","Batang",serif}
+.mark{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:32%;background:var(--accent);margin-right:8px;vertical-align:-6px}
+.mark svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ic{--h:225;display:inline-grid;place-items:center;flex:0 0 auto;border-radius:32%;background:hsl(var(--h) 72% 93%);color:hsl(var(--h) 62% 37%)}
+.ic svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic.xs{width:20px;height:20px;margin:0 6px 0 -6px;vertical-align:-5px}.ic.xs svg{width:13px;height:13px}
+.ic.sm{width:26px;height:26px}.ic.sm svg{width:16px;height:16px}
+.ic.md{width:34px;height:34px;box-shadow:0 1px 4px rgba(0,0,0,.12)}.ic.md svg{width:19px;height:19px}
+.media .ic.md{position:absolute;top:12px;left:12px;z-index:2}
+.busy{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 18px 10px 12px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60}
+.busy.show{opacity:.96;transform:translateX(-50%)}
+.ripple{position:relative;width:26px;height:26px;display:inline-block}
+.ripple i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:rip 1.8s ease-out infinite}
+.ripple i:nth-child(2){animation-delay:.9s}
+.ripple::after{content:'';position:absolute;left:9px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+@keyframes rip{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.15);opacity:0}}
+@media (min-width:768px){.busy{bottom:40px}}
+.hero{padding:30px 4px 22px;max-width:560px;margin:0 auto 8px}
+.hero .hl{font-size:34px;font-weight:800;line-height:1.2;letter-spacing:-.04em;margin:0}
+.hero p{margin:10px 0 0;color:var(--muted);font-size:14px}
+@media (prefers-color-scheme: dark){
+  .ic{background:hsl(var(--h) 38% 24%);color:hsl(var(--h) 78% 82%)}
+}
+@media (prefers-reduced-motion:reduce){
+  .ripple i{animation:none;opacity:.5}
+}
+
+/* ===== 아침 햇살 테마 (흰 캔버스 + 하늘빛·장밋빛 번짐 + 굵은 고딕 제목, 갈색 없음) ===== */
+html[data-theme="sun"]{
+  --bg:#ffffff; --surface:#f5f6fa; --card:#ffffff; --ink:#1d2230; --muted:#6e7586; --line:#e9ecf3;
+  --accent:#3b6ef5; --accent-ink:#ffffff; --chip:#ffffff; --chip-on:#1d2230; --chip-on-ink:#ffffff; --danger:#d92d20;
+  --lens:#e6eeff; --lens-ink:#2a4fb8; --heart:#ee4b6a;
+  --shadow:0 2px 12px rgba(30,34,48,.08); --shadow-lg:0 14px 40px rgba(30,34,48,.2);
+  --t0:#ffe3ea;--t0f:#b0284a; --t1:#dff5ea;--t1f:#1e6b4c; --t2:#e0efff;--t2f:#1f5a9e; --t3:#ece4ff;--t3f:#5a3fb0;
+  --t4:#ddf4f6;--t4f:#1b6670; --t5:#eef7d6;--t5f:#4a6a14; --t6:#e4e8ff;--t6f:#3a47b5; --t7:#eceef3;--t7f:#4a5060;
+}
+/* 모바일: 흰 화면, 위쪽에만 아침 하늘빛이 살짝 번짐 */
+html[data-theme="sun"] body{background:linear-gradient(180deg,#eaf1ff 0,#ffffff 280px) no-repeat,#ffffff}
+html[data-theme="sun"] .topbar{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom-color:transparent}
+html[data-theme="sun"] .brand{font-size:19px;font-weight:800;letter-spacing:-.04em;color:var(--ink)}
+html[data-theme="sun"] .searchpill{border:1px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+html[data-theme="sun"] .media{border-radius:22px}
+html[data-theme="sun"] .heart.on svg,
+html[data-theme="sun"] .iconbtn.on svg{fill:var(--heart);stroke:var(--heart)}
+/* 제목 계열: 굵은 고딕, 촘촘한 자간 */
+html[data-theme="sun"] .oneline,
+html[data-theme="sun"] .sheet h2{font-family:inherit;font-weight:700;letter-spacing:-.03em}
+html[data-theme="sun"] .cbody .oneline{font-size:16px;line-height:1.45;font-weight:700}
+html[data-theme="sun"] .media.typo .oneline{font-size:18px;line-height:1.5;font-weight:700}
+html[data-theme="sun"] .sheet h2{font-size:24px;font-weight:800;letter-spacing:-.04em}
+html[data-theme="sun"] .review .oneline{font-size:22px;line-height:1.5}
+/* 면 */
+html[data-theme="sun"] .review,
+html[data-theme="sun"] .cta,
+html[data-theme="sun"] .typecard,
+html[data-theme="sun"] .box,
+html[data-theme="sun"] .privacy,
+html[data-theme="sun"] .detail-text{background:var(--surface)}
+/* 사진 없는 카드: 차분한 밝은 면 + 아래쪽에 번지는 색(영역별로 달라 카드를 구분) + 가운데 정렬. 줄 패턴 없음 */
+html[data-theme="sun"] .media.typo{isolation:isolate;background:#f5f6f8;color:var(--ink);justify-content:center;text-align:center;padding:28px 26px 40px}
+html[data-theme="sun"] .media.typo .oneline{font-weight:600;font-size:18px;line-height:1.55;letter-spacing:-.03em;color:var(--ink)}
+html[data-theme="sun"] .media.typo::before{
+  content:'';position:absolute;left:-14%;right:-14%;bottom:-40%;height:92%;z-index:-1;
+  background:
+    radial-gradient(64% 74% at 26% 66%,var(--glow,#b8c0d0) 0%,rgba(255,255,255,0) 76%),
+    radial-gradient(54% 66% at 78% 74%,color-mix(in srgb,var(--glow,#b8c0d0) 70%,#ffffff) 0%,rgba(255,255,255,0) 78%);
+  filter:blur(16px);opacity:1;
+}
+html[data-theme="sun"] .tone0{--glow:#ff9db1}
+html[data-theme="sun"] .tone1{--glow:#7fd8b0}
+html[data-theme="sun"] .tone2{--glow:#86b8ff}
+html[data-theme="sun"] .tone3{--glow:#b9a2ff}
+html[data-theme="sun"] .tone4{--glow:#78d3dc}
+html[data-theme="sun"] .tone5{--glow:#c9e86a}
+html[data-theme="sun"] .tone6{--glow:#9fb0ff}
+html[data-theme="sun"] .tone7{--glow:#b8c0d0}
+html[data-theme="sun"] .cbody,
+html[data-theme="sun"] .cbody .cmeta{text-align:center}
+/* 큰 화면: 하늘빛·장밋빛·라일락이 번지는 배경 위에 흰 패널 */
+@media (min-width:768px){
+  html[data-theme="sun"] body{
+    background:
+      radial-gradient(900px 560px at 6% -6%,#d6e4ff 0%,rgba(214,228,255,0) 62%),
+      radial-gradient(800px 520px at 104% 0%,#ffd6e6 0%,rgba(255,214,230,0) 58%),
+      radial-gradient(800px 560px at 40% 112%,#e4dcff 0%,rgba(228,220,255,0) 60%),
+      #f5f8fe;
+    background-attachment:fixed;
+  }
+  html[data-theme="sun"] .topbar{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html[data-theme="sun"] main > .wrap{background:#ffffff;border-radius:30px;padding:28px 32px 44px;box-shadow:0 24px 70px rgba(60,70,120,.14);margin-top:6px}
+}
+@media (prefers-color-scheme: dark){
+  html[data-theme="sun"]{
+    --bg:#0f131b; --surface:#171c26; --card:#171c26; --ink:#eef1f7; --muted:#9aa3b5; --line:#263042;
+    --accent:#7ea2ff; --accent-ink:#0f131b; --chip:#171c26; --chip-on:#eef1f7; --chip-on-ink:#0f131b; --danger:#ff8a80;
+    --lens:#1f2c52; --lens-ink:#b7c9ff; --heart:#ff6f8d; --shadow:0 2px 10px rgba(0,0,0,.5); --shadow-lg:0 10px 30px rgba(0,0,0,.6);
+    --t0:#3a1f3a;--t0f:#ffb8dc; --t1:#173226;--t1f:#9be3c0; --t2:#172a44;--t2f:#a9cdf7; --t3:#2a2347;--t3f:#cbbcff;
+    --t4:#15323a;--t4f:#9bdbe3; --t5:#28331a;--t5f:#cbe58f; --t6:#1f2547;--t6f:#b4bfff; --t7:#232733;--t7f:#c9cdd6;
+  }
+  html[data-theme="sun"] body{background:linear-gradient(180deg,#16203a 0,#0f131b 280px) no-repeat,#0f131b}
+  html[data-theme="sun"] .topbar{background:rgba(15,19,27,.8)}
+  html[data-theme="sun"] .searchpill{background:#171c26}
+  html[data-theme="sun"] .media.typo{background:#1b202a;color:var(--ink)}
+  html[data-theme="sun"] .media.typo::before{opacity:.6}
+}
+@media (prefers-color-scheme: dark) and (min-width:768px){
+  html[data-theme="sun"] body{
+    background:
+      radial-gradient(900px 560px at 6% -6%,#16254a 0%,rgba(22,37,74,0) 62%),
+      radial-gradient(800px 520px at 104% 0%,#33203a 0%,rgba(51,32,58,0) 58%),
+      #0a0d13;
+    background-attachment:fixed;
+  }
+  html[data-theme="sun"] .topbar{background:transparent}
+  html[data-theme="sun"] main > .wrap{background:#0f131b}
+}
+.hero .eyebrow{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--muted)}
+
+
+/* ===== 탭 막대: Apple 스타일 (콘텐츠 위에 떠 있는 유리 막대, 채워진 아이콘, 도구 막대에 동작) ===== */
+.btabs{
+  position:fixed;left:50%;right:auto;top:auto;transform:translateX(-50%);
+  bottom:calc(10px + env(safe-area-inset-bottom));
+  width:min(calc(100% - 32px),420px);z-index:8;
+  display:flex;gap:2px;padding:6px;border-radius:999px;
+  background:color-mix(in srgb,var(--bg) 62%,transparent);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);
+  box-shadow:0 10px 32px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.45);
+  transition:width .3s ease;
+}
+.btabs button{
+  flex:1;min-height:52px;border:0;background:transparent;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:11px;font-weight:500;border-radius:999px;cursor:pointer;padding:4px 0;
+  transition:background .2s,color .2s;
+}
+.btabs button.on{color:var(--accent);background:color-mix(in srgb,var(--ink) 8%,transparent);font-weight:700}
+.btabs .ti{position:relative;display:grid;place-items:center;width:26px;height:26px}
+.btabs .ti svg{width:25px;height:25px;grid-area:1/1}
+.btabs .o{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btabs .f{fill:currentColor;stroke:none;display:none}
+.btabs button.on .o{display:none}
+.btabs button.on .f{display:block}
+.btabs .badge{position:absolute;top:-6px;right:-11px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;display:none;font-style:normal}
+.btabs .badge.show{display:block}
+.btabs.min{width:min(calc(100% - 120px),230px)}
+.btabs.min .tl{display:none}
+.btabs.min button{min-height:44px}
+@media (min-width:768px){.btabs{display:none}}
+
+/* 도구 막대의 동작 버튼 (새 노트) */
+.newbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:40px;height:40px;padding:0;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:color-mix(in srgb,var(--card) 72%,transparent);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:var(--accent);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.newbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.newbtn span{display:none}
+@media (min-width:768px){
+  .newbtn{width:auto;padding:0 16px 0 12px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;font-size:14px;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .newbtn span{display:inline}
+}
+
+/* 넓은 화면: 상단 탭 막대 (분절형 유리 막대) */
+.dtabs{display:none;gap:2px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+@media (min-width:768px){.dtabs{display:flex}}
+.dtabs button{border:0;background:transparent;color:var(--muted);padding:7px 20px;font-size:14px;border-radius:999px;cursor:pointer}
+.dtabs button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+@media (prefers-reduced-motion:reduce){.btabs{transition:none}.btabs button{transition:none}}
+
+/* ===== CTA 색: 짙은 남색 바탕 + 따뜻한 오프화이트 글자 (기본 테마는 기존 포인트 색 유지) ===== */
+:root{--cta:var(--accent);--cta-ink:var(--accent-ink);--cta-hover:var(--accent)}
+html[data-theme="sun"]{--cta:#12243d;--cta-ink:#fbfaf7;--cta-hover:#21406b}
+.btn.primary{background:var(--cta);color:var(--cta-ink);border-color:var(--cta);font-weight:600}
+.btn.primary:hover{background:var(--cta-hover);border-color:var(--cta-hover)}
+.newbtn{background:var(--cta);color:var(--cta-ink);border-color:var(--cta);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 4px 14px rgba(18,36,61,.25)}
+.newbtn:hover{background:var(--cta-hover);border-color:var(--cta-hover)}
+@media (min-width:768px){.newbtn{background:var(--cta);color:var(--cta-ink);border-color:var(--cta)}.newbtn:hover{background:var(--cta-hover);border-color:var(--cta-hover)}}
+.hero .hl{color:var(--ink)}
+html[data-theme="sun"] .btn.primary{border-radius:14px;padding:11px 20px}
+html[data-theme="sun"] .btn.primary.small{padding:6px 14px;border-radius:12px}
+@media (prefers-color-scheme: dark){html[data-theme="sun"]{--cta:#eef1f7;--cta-ink:#0f131b;--cta-hover:#ffffff}}
+
+/* ===== 모바일: 하단 플로팅 글쓰기 버튼 (떠 있는 탭 막대 오른쪽, 같은 높이) ===== */
+.fabnew{position:fixed;right:16px;bottom:calc(10px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:var(--cta);color:var(--cta-ink);
+  display:grid;place-items:center;z-index:9;cursor:pointer;box-shadow:0 10px 28px rgba(18,36,61,.32)}
+.fabnew:hover{background:var(--cta-hover)}
+.fabnew svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.btabs{left:16px;right:auto;transform:none;width:calc(100% - 32px - 66px - 10px)}
+.btabs.min{width:200px}
+@media (max-width:767px){.newbtn{display:none}}
+@media (min-width:768px){.fabnew{display:none}}
+/* 로고 글자 */
+.brand .re{font-weight:800;letter-spacing:-.04em}
+.brand .bk{margin-left:7px;font-size:.74em;font-weight:600;letter-spacing:.14em;color:var(--muted);vertical-align:.12em}
+
+/* ===== 로고: 제공받은 re:me BOOK 이미지를 글자 모양 마스크로 사용 (밝은 모드는 로고 원래 남색, 어두운 모드는 밝은 색) ===== */
+:root{--logo-mask:url("data:image/png;base64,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");--logo-color:#07123e}
+@media (prefers-color-scheme: dark){:root{--logo-color:#f3f4f8}}
+.brand{display:flex;align-items:center}
+.brand .logo{display:block;height:17px;aspect-ratio:720/91;background:var(--logo-color);
+  -webkit-mask-image:var(--logo-mask);mask-image:var(--logo-mask);
+  -webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:left center;mask-position:left center}
+@media (min-width:768px){.brand .logo{height:19px}}
+/* ===== 칩: 아이콘과 글자를 같은 세로 중심에 맞춤 ===== */
+.chip{display:inline-flex;align-items:center;line-height:1.25}
+.chip .ic.xs{margin:0 7px 0 -6px;vertical-align:baseline}
+
+/* ===== 크기 조정: iOS 기본 탭 막대(높이 약 49pt, 글자 10pt)에 가깝게 ===== */
+.btabs{padding:4px;width:calc(100% - 32px - 56px - 8px)}
+.btabs button{min-height:46px;font-size:10px;gap:1px}
+.btabs .ti{width:22px;height:22px}
+.btabs .ti svg{width:22px;height:22px}
+.btabs .badge{top:-5px;right:-10px;min-width:16px;height:16px;padding:0 4px;font-size:10px;line-height:16px}
+.btabs.min{width:176px}
+.btabs.min button{min-height:40px}
+.fabnew{width:56px;height:56px}
+.fabnew svg{width:24px;height:24px}
+@media (max-width:767px){main{padding-bottom:96px}.toast,.busy{bottom:calc(84px + env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap bar">
+    <div class="brand" role="img" aria-label="re:me BOOK"><span class="logo"></span></div>
+    <nav id="nav" class="dtabs" aria-label="주 메뉴">
+      <button data-tab="notes" class="on">노트</button>
+      <button data-tab="review">복습</button>
+      <button data-tab="settings">설정</button>
+    </nav>
+    <button class="newbtn" id="newbtn" aria-label="새 노트"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>새 노트</span></button>
+  </div>
+</header>
+<main><div class="wrap" id="app"></div></main>
+<nav id="bnav" class="btabs" aria-label="탭 막대">
+  <button data-tab="notes" class="on" aria-label="노트">
+    <span class="ti">
+      <svg class="o" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/></svg>
+      <svg class="f" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/></svg>
+      <b class="badge" id="bd-notes" aria-label="한 줄을 못 만든 노트"></b>
+    </span><span class="tl">노트</span>
+  </button>
+  <button data-tab="review" aria-label="복습">
+    <span class="ti">
+      <svg class="o" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>
+      <svg class="f" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM7.3 12.2l1.4-1.4 2 2 4.6-4.6 1.4 1.4-6 6z"/></svg>
+    </span><span class="tl">복습</span>
+  </button>
+  <button data-tab="settings" aria-label="설정">
+    <span class="ti">
+      <svg class="o" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg>
+      <svg class="f" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M4 20.5c0-3.9 3.6-6.5 8-6.5s8 2.6 8 6.5z"/></svg>
+    </span><span class="tl">설정</span>
+  </button>
+</nav>
+<button class="fabnew" id="fabnew" aria-label="새 노트"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy"><span class="ripple"><i></i><i></i></span><span id="busy-t"></span></div>
+
+<script>
+'use strict';
+/* ---------- 상수 ---------- */
+const LS_KEY = 'readnote.v1';
+const DOMAINS = ['일·커리어','리더십·조직','관계·소통','마음·감정','생각·논리','습관·성장','몸·건강','돈·경제','사회·역사','과학·기술','철학·인문','디자인·창작','가족·양육','문학'];
+const SUGGEST = ['요리','걷기·운동','여행','반려동물','꽃·식물','음악','영화·드라마','육아','직장 생활','공부','게임','사진'];
+
+/* 나 알아보기 검사: 쌍(형태/끝맺음/결)마다 3문항 → 동점이 나오지 않음 */
+const QUIZ = [
+  { pair: 'shape',  q: '새로 배운 개념이 더 오래 남는 때는?',       a: '그림이나 비유로 떠올릴 때',          b: '목록이나 순서로 정리했을 때' },
+  { pair: 'ending', q: '책을 읽다가 자꾸 하는 일은?',               a: '멈추고 "왜?"를 묻는다',              b: '당장 써먹을 곳을 떠올린다' },
+  { pair: 'flavor', q: '기억에 남는 책의 장면은?',                  a: '인물의 사연이나 사례',                b: '그때 느낀 감정' },
+  { pair: 'shape',  q: '남에게 설명할 때 나는?',                    a: '비유나 예시로 말한다',                b: '단계나 틀로 말한다' },
+  { pair: 'ending', q: '노트를 다시 열 때 끌리는 건?',              a: '내가 적어 둔 질문',                   b: '내가 적어 둔 해볼 일' },
+  { pair: 'flavor', q: '오래 기억하는 건?',                         a: '누군가에게 들은 이야기',              b: '그때 내 기분' },
+  { pair: 'shape',  q: '노트를 정리할 때 끌리는 건?',               a: '인상 깊은 장면을 그려 보기',          b: '제목과 번호로 틀 잡기' },
+  { pair: 'ending', q: '좋은 책을 덮은 뒤 나는?',                   a: '생각이 꼬리를 문다',                  b: '뭔가 해 보고 싶어진다' },
+  { pair: 'flavor', q: '좋은 문장을 만났을 때 먼저 드는 건?',       a: '어떤 사람이 어떤 상황에서 쓴 말인지 궁금하다', b: '마음이 뭉클하거나 찔린다' }
+];
+const PAIR_MAP = { shape: ['scene', 'structure'], ending: ['question', 'action'], flavor: ['story', 'emotion'] };
+const TYPES = {
+  'scene-question-story':     ['호기심 이야기꾼', '장면과 사람 이야기로 떠올리고, 계속 "왜?"를 묻는 타입'],
+  'scene-question-emotion':   ['감성 탐구자',     '장면과 감정으로 남기고, 스스로에게 묻는 타입'],
+  'scene-action-story':       ['사례 수집가',     '생생한 사례를 모아 바로 써먹는 타입'],
+  'scene-action-emotion':     ['마음 실천가',     '마음이 움직인 장면을 행동으로 옮기는 타입'],
+  'structure-question-story': ['차분한 분석가',   '틀로 정리하고 사례로 확인하며 질문하는 타입'],
+  'structure-question-emotion': ['깊이 파는 정리가', '구조를 세우되 마음이 닿는 지점을 묻는 타입'],
+  'structure-action-story':   ['사례 설계자',     '틀과 사례를 묶어 실행 계획으로 만드는 타입'],
+  'structure-action-emotion': ['따뜻한 실행가',   '틀로 정리하고 마음이 움직인 일을 실천하는 타입']
+};
+const LEN_LABEL = {
+  short: { text: '짧게 (30자 이내)', max: 30, prompt: '30자 이내 한 문장' },
+  mid:   { text: '보통 (50자 이내, 카드 3줄)', max: 50, prompt: '50자 이내 한 문장' },
+  long:  { text: '길게 (80자 이내)', max: 80, prompt: '80자 이내 한~두 문장' }
+};
+const STYLE_LABEL = {
+  shape:  { scene: '장면 비유 중심', auto: '어울릴 때만 비유', structure: '단계·틀로 정리' },
+  ending: { question: '끝에 질문 한 줄', action: '끝에 해볼 행동 한 가지', none: '끝맺음 자유' },
+  flavor: { emotion: '감정 단어 포함', story: '사람·사례 한 구절', none: '억지로 넣지 않기' }
+};
+const LENS_GROUPS = [
+  { title: '쉬는 날 끌리는 것 (여러 개 가능)', items: ['요리·맛집','걷기·운동','여행','영화·드라마','음악','꽃·식물','게임','사진·그림','반려동물','집 꾸미기','쇼핑','글쓰기'] },
+  { title: '요즘 에너지를 가장 많이 쓰는 곳', items: ['일·프로젝트','팀·사람 관리','가족·양육','공부·자기계발','건강·체력','살림·돈','친구·연인 관계'] },
+  { title: '요즘 마음에 걸리는 것', items: ['시간 부족','집중이 안 됨','커리어 고민','아이와의 대화','인간관계 피로','불안','번아웃','새로운 도전'] }
+];
+
+/* ---------- 유틸 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fmtDate = t => { const d = new Date(t); return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(); };
+function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms || 2200); }
+
+/* ---------- 데이터 (이 브라우저의 localStorage에만 저장) ---------- */
+const defaultData = () => ({
+  settings: {
+    lenses: [], hiddenDomains: [], profile: null, theme: 'sun',
+    style: { shape: 'auto', ending: 'question', flavor: 'none', tone: '다', length: 'mid' }
+  },
+  notes: []
+});
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return defaultData();
+    const d = JSON.parse(raw), base = defaultData();
+    const st = Object.assign({}, base.settings.style, (d.settings && d.settings.style) || {});
+    if (!STYLE_LABEL.shape[st.shape]) st.shape = 'auto';
+    if (!STYLE_LABEL.ending[st.ending]) st.ending = 'question';
+    if (!STYLE_LABEL.flavor[st.flavor]) st.flavor = 'none';
+    if (!['short', 'mid', 'long'].includes(st.length)) st.length = 'mid';
+    return {
+      settings: Object.assign({}, base.settings, d.settings || {}, { style: st, theme: (d.settings && d.settings.theme === 'classic') ? 'classic' : 'sun' }),
+      notes: Array.isArray(d.notes) ? d.notes : []
+    };
+  } catch (e) { return defaultData(); }
+}
+let data = load();
+const storageOK = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return true; } catch (e) { return false; } })();
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); }
+  catch (e) {
+    toast(e && e.name === 'QuotaExceededError'
+      ? '저장 공간이 부족해요. 백업을 내려받고 정리해 주세요.'
+      : '이 환경에서는 저장할 수 없어요. 파일을 크롬이나 사파리로 직접 열어 주세요.');
+  }
+}
+
+/* ---------- 이미지 (IndexedDB, 글과 별도 보관) ---------- */
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('readnote-img', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('img');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function putImg(id, blob) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('img', 'readwrite'); tx.objectStore('img').put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+async function getImg(id) { const db = await idb(); return new Promise((res, rej) => { const q = db.transaction('img').objectStore('img').get(id); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); }); }
+async function delImg(id) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('img', 'readwrite'); tx.objectStore('img').delete(id); tx.objectStore('img').delete(id + '-t'); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+function shrinkImage(file, max = 1280) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error('이미지 변환 실패')), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽지 못했어요')); };
+    img.src = url;
+  });
+}
+
+/* ---------- 프롬프트 만들기 / 결과 읽기 ---------- */
+function buildPrompt(genre, source, text) {
+  const s = data.settings.style;
+  const lenses = data.settings.lenses.filter(l => l.include).map(l => l.name);
+  const domains = DOMAINS.filter(d => !data.settings.hiddenDomains.includes(d));
+  const shapeTxt = {
+    scene: '렌즈 하나로 만든 장면 비유를 넣어줘. 렌즈가 정말 안 어울리면 비유 없이 써줘.',
+    auto: '렌즈와 자연스럽게 어울릴 때만 장면 비유를 넣고, 억지스러우면 비유 없이 써줘.',
+    structure: '비유보다 단계나 틀(①②)로 핵심을 정리해줘. 렌즈는 필요할 때 한 번만 연결해줘.'
+  }[s.shape];
+  const endTxt = {
+    question: '마지막은 나에게 묻는 짧은 질문으로 끝내줘.',
+    action: '마지막은 이번 주에 해 볼 행동 한 가지로 끝내줘.',
+    none: '끝맺음은 자유롭게 해도 돼.'
+  }[s.ending];
+  const flavTxt = {
+    emotion: '핵심 감정 단어(예: 불안, 의욕, 조급함)를 한 번 포함해줘.',
+    story: '핵심을 보여 주는 사람이나 사례를 한 구절 넣어줘(노트에 있는 것만).',
+    none: '감정 단어는 억지로 넣지 마.'
+  }[s.flavor];
+  const lines = [
+    '너는 독서노트를 "기억 한 줄"로 바꿔 주는 도우미야.',
+    '아래 [독서노트]의 핵심을 [내 렌즈] 중 노트와 가장 잘 어울리는 1~2개로 연결해서, 기억하기 쉬운 한 줄을 써줘.',
+    '',
+    '[규칙]',
+    '- 노트에 없는 내용은 지어내지 마. 노트 내용에서 벗어나는 비유는 쓰지 마.',
+    '- 분량: ' + LEN_LABEL[s.length].prompt + '(공백 포함, 비유와 마지막 질문까지 전부 합쳐서). 이 글자 수를 절대 넘기지 마. 길어지면 비유를 줄이고 핵심만 남겨줘. 말투: ' + (s.tone === '다' ? '"~다" 체' : '"~요" 체') + '.',
+    '- ' + shapeTxt,
+    '- ' + endTxt,
+    '- ' + flavTxt,
+    genre === '문학' ? '- 문학 작품이므로 줄거리 요약이 아니라 장면과 내가 느낀 감정 중심으로 써줘.' : '- 비문학이므로 글쓴이의 주장이나 핵심 개념이 정확히 담기게 써줘.',
+    '',
+    '[내 렌즈] ' + (lenses.length ? lenses.join(', ') : '(아직 없음 — 비유 없이 써줘)'),
+    '[영역 후보] ' + domains.join(', '),
+    '[장르] ' + genre,
+    source ? '[출처] ' + source : '',
+    '',
+    '[독서노트]',
+    text.trim() || '(여기에 노트를 붙여넣으세요)',
+    '',
+    '[출력 형식] 아래 네 줄만, 이 형식 그대로 출력해줘.',
+    '한줄: (기억 한 줄)',
+    '영역: (영역 후보 중 1개)',
+    '렌즈: (사용한 렌즈, 쉼표로 구분)',
+    '키워드: (핵심 개념 2~4개, 쉼표로 구분)'
+  ];
+  return lines.join('\n');
+}
+function parseResult(t) {
+  const pick = k => { const m = t.match(new RegExp('^\\s*' + k + '\\s*[:：]\\s*(.+)$', 'm')); return m ? m[1].trim() : ''; };
+  const list = v => v.split(/[,，、]/).map(x => x.trim()).filter(Boolean);
+  return { oneLine: pick('한줄') || pick('한 줄'), domain: pick('영역'), lenses: list(pick('렌즈')), keywords: list(pick('키워드')) };
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+    ta.remove(); return ok;
+  }
+}
+
+/* ---------- AI 자동 생성 (Google Gemini, 선택 기능) ----------
+   키는 백업 파일에 들어가지 않도록 노트/설정과 별도 키로 이 브라우저에만 저장한다. */
+const AI_KEY = 'readnote.gemini';
+const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
+let aiState = (() => { try { return JSON.parse(localStorage.getItem(AI_KEY) || '{}') || {}; } catch (e) { return {}; } })();
+const getAI = () => aiState;
+function setAI(patch) {
+  aiState = Object.assign({}, aiState, patch);
+  try { localStorage.setItem(AI_KEY, JSON.stringify(aiState)); } catch (e) {}
+}
+const aiReady = () => !!(aiState.key && aiState.model && aiState.consent);
+function errMsg(e) {
+  const s = e && e.status;
+  if (s === 429) return '무료 사용량을 넘었어요. 잠시 뒤나 내일 다시 시도하거나, 프롬프트 복사 방식을 쓰세요.';
+  if (s === 400 || s === 403) return '키나 요청에 문제가 있어요: ' + String((e && e.message) || '').slice(0, 120);
+  if (s === 404) return '선택한 모델을 쓸 수 없어요(종료됐을 수 있어요). 내 설정에서 "되는 모델 찾기"를 눌러 보세요.';
+  if (e instanceof TypeError) return '네트워크 또는 브라우저가 호출을 막았어요. 프롬프트 복사 방식을 쓰세요.';
+  return (e && e.message) || '알 수 없는 오류예요';
+}
+async function geminiFetch(path, opts) {
+  const r = await fetch(GEMINI_BASE + path, Object.assign({}, opts, { headers: Object.assign({ 'x-goog-api-key': aiState.key || '' }, (opts && opts.headers) || {}) }));
+  if (!r.ok) {
+    let msg = ''; try { const j = await r.json(); msg = (j.error && j.error.message) || ''; } catch (e) {}
+    const err = new Error(msg || ('HTTP ' + r.status)); err.status = r.status; throw err;
+  }
+  return r.json();
+}
+async function listModels(key) {
+  setAI({ key });
+  const j = await geminiFetch('models?pageSize=200');
+  const rank = n => (/flash-lite/.test(n) ? 3 : /flash/.test(n) ? 2 : 0) - (/preview|exp/.test(n) ? 1 : 0);
+  return (j.models || [])
+    .filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/.test(m.name) && !/image|tts|embedding|live|audio|robotics|computer|vision/i.test(m.name))
+    .sort((a, b) => rank(b.name) - rank(a.name) || a.name.localeCompare(b.name));
+}
+async function geminiGenerate(prompt) {
+  if (!aiState.key || !aiState.model) throw new Error('먼저 내 설정에서 AI를 연결해 주세요');
+  const j = await geminiFetch(aiState.model + ':generateContent', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7 } })
+  });
+  const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+  const text = parts.map(p => p.text || '').join('').trim();
+  if (!text) throw new Error('AI가 빈 답을 줬어요. 다시 시도해 주세요');
+  return text;
+}
+async function probeModel(name) {
+  try {
+    const r = await fetch(GEMINI_BASE + name + ':generateContent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiState.key || '' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: '안녕' }] }] })
+    });
+    if (r.ok) return { ok: true, status: r.status };
+    let msg = ''; try { const j = await r.json(); msg = (j.error && j.error.message) || ''; } catch (e) {}
+    return { ok: false, status: r.status, msg };
+  } catch (e) { return { ok: false, status: 0, msg: String((e && e.message) || e) }; }
+}
+async function generateOneLine(genre, source, text) {
+  const raw = await geminiGenerate(buildPrompt(genre, source, text));
+  const r = parseResult(raw);
+  if (!r.oneLine) {
+    const first = raw.split('\n').map(x => x.trim()).filter(Boolean)[0] || '';
+    if (first && first.length <= 200) r.oneLine = first.replace(/^한\s*줄\s*[:：]\s*/, '');
+    else throw new Error('결과 형식을 읽지 못했어요');
+  }
+  return r;
+}
+async function autoOneLine(id) {
+  const note = data.notes.find(x => x.id === id); if (!note) return;
+  showBusy('한 줄 만드는 중…');
+  try {
+    const r = await generateOneLine(note.genre, note.source, note.text);
+    note.oneLine = r.oneLine; delete note.aiError;
+    if (DOMAINS.includes(r.domain)) note.domain = r.domain;
+    if (r.lenses.length) note.lenses = r.lenses;
+    if (r.keywords.length) note.keywords = r.keywords;
+    hideBusy(); save(); render(); toast('한 줄을 만들었어요');
+  } catch (e) {
+    hideBusy(); note.aiError = errMsg(e); save(); render();
+    toast('한 줄을 못 만들었어요: ' + note.aiError, 8000);
+  }
+}
+
+/* ---------- 화면 ---------- */
+let tab = 'notes';
+const filters = { genre: '', domain: '', star: false, q: '' };
+
+function render() {
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const need = data.notes.filter(n => n.aiError && !n.oneLine).length;
+  const bd = $('#bd-notes'); bd.textContent = need; bd.classList.toggle('show', need > 0);
+  if (tab === 'notes') renderNotes(); else if (tab === 'review') renderReview(); else renderSettings();
+}
+
+function quizCta() {
+  return '<div class="cta"><b>🧭 나 알아보기 (약 2분)</b><p>기억 취향을 알아보면 한 줄 스타일과 렌즈(관심사·상황)가 자동으로 맞춰져요. 재미로 보는 검사라 정답은 없어요.</p><button class="btn primary" id="q-start">검사 시작하기</button></div>';
+}
+
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+const SEARCH_ICON = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+function applyTheme() { document.documentElement.dataset.theme = data.settings.theme === 'classic' ? 'classic' : 'sun'; }
+const ICON_PATHS = {
+  '일·커리어': '<rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8M4 13h16"/>',
+  '리더십·조직': '<circle cx="9" cy="9" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="10" r="2.3"/><path d="M16 14.2c2.6.2 4.5 1.9 4.5 4.3"/>',
+  '관계·소통': '<path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V15h-.5A2.5 2.5 0 0 1 5 12.5z"/>',
+  '마음·감정': '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  '생각·논리': '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  '습관·성장': '<path d="M12 20v-7M12 13c0-3-2-5-6-5 0 3 2 5 6 5zM12 11c0-3 2-5 6-5 0 3-2 5-6 5z"/>',
+  '몸·건강': '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
+  '돈·경제': '<circle cx="12" cy="12" r="8"/><path d="M12 7.5v9M9.5 10c0-1 1-1.7 2.5-1.7s2.5.7 2.5 1.7-1 1.5-2.5 1.8-2.5.8-2.5 1.8 1 1.7 2.5 1.7 2.5-.7 2.5-1.7"/>',
+  '사회·역사': '<path d="M3.5 9L12 4l8.5 5zM5.5 10v7M10 10v7M14 10v7M18.5 10v7M3.5 19.5h17"/>',
+  '과학·기술': '<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-60 12 12)"/>',
+  '철학·인문': '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  '디자인·창작': '<path d="M5 19l1-4L16.5 4.5a2 2 0 0 1 3 3L9 18zM14.5 6.5l3 3"/>',
+  '가족·양육': '<path d="M4 11l8-6.5L20 11M6 10v9h12v-9M10 19v-5h4v5"/>',
+  '문학': '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>'
+};
+const ICON_HUE = { '일·커리어': 220, '리더십·조직': 245, '관계·소통': 335, '마음·감정': 350, '생각·논리': 270, '습관·성장': 140, '몸·건강': 165, '돈·경제': 95, '사회·역사': 200, '과학·기술': 185, '철학·인문': 300, '디자인·창작': 320, '가족·양육': 10, '문학': 280 };
+function iconHtml(domain, size) {
+  const p = ICON_PATHS[domain] || '<path d="M7 4.5h10v15l-5-3.5-5 3.5z"/>';
+  const h = ICON_HUE[domain] != null ? ICON_HUE[domain] : 225;
+  return '<span class="ic ' + size + '" style="--h:' + h + '"><svg viewBox="0 0 24 24">' + p + '</svg></span>';
+}
+function heroHtml() {
+  return '<div class="hero"><p class="eyebrow">re:me BOOK · 독서노트</p><p class="hl">한 줄이면 충분하다.</p><p>읽은 것을 내 삶의 한 줄로 남겨요. 노트를 쓰면 나에게 맞는 기억 한 줄이 만들어져요.</p></div>';
+}
+function showBusy(msg) { $('#busy-t').textContent = msg; $('#busy').classList.add('show'); }
+function hideBusy() { $('#busy').classList.remove('show'); }
+const thumbCache = new Map();
+async function getThumb(id) {
+  if (thumbCache.has(id)) return thumbCache.get(id);
+  let b = null;
+  try { b = await getImg(id + '-t'); if (!b) b = await getImg(id); } catch (e) { b = null; }
+  const url = b ? URL.createObjectURL(b) : null;
+  thumbCache.set(id, url); return url;
+}
+const toneOf = d => 'tone' + (DOMAINS.indexOf(d) >= 0 ? DOMAINS.indexOf(d) % 7 : 7);
+
+function cardHtml(n) {
+  const heart = '<button class="heart' + (n.star ? ' on' : '') + '" data-heart="' + n.id + '" aria-label="중요 표시">' + HEART + '</button>';
+  const badge = iconHtml(n.domain, 'md');
+  const sub = [n.domain, (n.lenses || []).join(' · ')].filter(Boolean).join(' · ');
+  const meta = '<div class="cmeta">' + esc(sub || n.genre) + '</div><div class="cmeta">' + fmtDate(n.createdAt) + (n.source ? ' · ' + esc(n.source) : '') + '</div>';
+  if (n.hasImage) {
+    return '<article class="card" data-id="' + n.id + '"><div class="media" data-img="' + n.id + '">' + badge + heart + '</div><div class="cbody">' +
+      (n.oneLine ? '<div class="oneline">' + esc(n.oneLine) + '</div>' : '<div class="oneline empty">' + (n.aiError ? '⚠️ 한 줄을 못 만들었어요: ' + esc(n.aiError) : '한 줄이 아직 없어요') + '</div>') + meta + '</div></article>';
+  }
+  const glow = ICON_HUE[n.domain] != null ? 'hsl(' + ICON_HUE[n.domain] + ' 85% 76%)' : '#b8c0d0';
+  return '<article class="card" data-id="' + n.id + '"><div class="media typo ' + toneOf(n.domain) + '" style="--glow:' + glow + '">' + badge + heart +
+    (n.oneLine ? '<div class="oneline">' + esc(n.oneLine) + '</div>' : '<div class="oneline empty">' + (n.aiError ? '⚠️ 한 줄을 못 만들었어요: ' + esc(n.aiError) : '한 줄이 아직 없어요. 눌러서 만들어 보세요.') + '</div>') +
+    '</div><div class="cbody">' + meta + '</div></article>';
+}
+
+function loadThumbs() {
+  document.querySelectorAll('.media[data-img]').forEach(async m => {
+    const url = await getThumb(m.dataset.img);
+    if (!document.body.contains(m)) return;
+    if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; im.loading = 'lazy'; m.insertBefore(im, m.firstChild); }
+    else { m.insertAdjacentHTML('beforeend', '<span class="phmsg">📷 사진을 불러오지 못했어요</span>'); }
+  });
+}
+
+function renderNotes() {
+  const q = filters.q.trim().toLowerCase();
+  const list = data.notes.slice().sort((a, b) => b.createdAt - a.createdAt).filter(n =>
+    (!filters.genre || n.genre === filters.genre) &&
+    (!filters.domain || n.domain === filters.domain) &&
+    (!filters.star || n.star) &&
+    (!q || [n.oneLine, n.source, n.text, (n.keywords || []).join(' '), (n.lenses || []).join(' ')].join(' ').toLowerCase().includes(q)));
+  const visible = DOMAINS.filter(d => !data.settings.hiddenDomains.includes(d));
+  const chip = (label, on, attr) => '<span class="chip' + (on ? ' on' : '') + '" ' + attr + '>' + label + '</span>';
+  const cats = chip('전체', !filters.genre && !filters.domain && !filters.star, 'data-cat="all"') +
+    chip('비문학', filters.genre === '비문학', 'data-genre="비문학"') + chip('문학', filters.genre === '문학', 'data-genre="문학"') +
+    chip('♥ 중요', filters.star, 'data-star="1"') + '<span class="sep"></span>' +
+    visible.map(d => chip(iconHtml(d, 'xs') + esc(d), filters.domain === d, 'data-dom="' + esc(d) + '"')).join('');
+  let html = '<div class="privacy">' + (storageOK ? '🔒 노트와 설정은 이 브라우저 안에만 저장돼요. 서버로 보내지 않아요.' : '⚠️ 이 환경에서는 저장이 안 돼요(닫으면 사라져요). index.html을 크롬이나 사파리로 직접 열어 주세요.') + '</div>' +
+    (data.settings.profile ? '' : quizCta()) +
+    (data.notes.length ? '' : heroHtml()) + '<div class="searchpill">' + SEARCH_ICON + '<input id="fq" type="search" placeholder="노트, 키워드, 렌즈 검색" value="' + esc(filters.q) + '"></div>' +
+    '<div class="catrow" id="catrow">' + cats + '</div>';
+  if (!data.notes.length) {
+    html += '<div class="empty-state"><p><b>아직 노트가 없어요.</b></p><p>＋ 버튼으로 첫 노트를 써 보세요.</p></div>';
+  } else if (!list.length) {
+    html += '<div class="empty-state">조건에 맞는 노트가 없어요.</div>';
+  } else {
+    html += '<div class="grid">' + list.map(cardHtml).join('') + '</div>';
+  }
+  $('#app').innerHTML = html;
+  $('#fq').oninput = e => { filters.q = e.target.value; const pos = e.target.selectionStart; renderNotes(); const el = $('#fq'); el.focus(); el.setSelectionRange(pos, pos); };
+  document.querySelectorAll('#catrow .chip').forEach(c => c.onclick = () => {
+    if (c.dataset.cat) { filters.genre = ''; filters.domain = ''; filters.star = false; }
+    else if (c.dataset.genre) { filters.genre = filters.genre === c.dataset.genre ? '' : c.dataset.genre; }
+    else if (c.dataset.star) { filters.star = !filters.star; }
+    else if (c.dataset.dom) { filters.domain = filters.domain === c.dataset.dom ? '' : c.dataset.dom; }
+    renderNotes();
+  });
+  document.querySelectorAll('.card').forEach(c => c.onclick = () => openDetail(c.dataset.id));
+  document.querySelectorAll('.heart').forEach(h => h.onclick = e => {
+    e.stopPropagation();
+    const n = data.notes.find(x => x.id === h.dataset.heart); if (!n) return;
+    n.star = !n.star; save(); renderNotes();
+  });
+  const qs = $('#q-start'); if (qs) qs.onclick = openQuiz;
+  loadThumbs();
+}
+
+function renderReview() {
+  const pool = data.notes.filter(n => n.oneLine);
+  if (!pool.length) { $('#app').innerHTML = '<div class="empty-state"><p><b>복습할 한 줄이 아직 없어요.</b></p><p>노트에 기억 한 줄을 만들면 여기에 하나씩 보여 드려요.</p></div>'; return; }
+  const score = n => (n.star ? 1e12 : 0) + (Date.now() - (n.reviewedAt || n.createdAt)) + Math.random() * 1e8;
+  const n = pool.slice().sort((a, b) => score(b) - score(a))[0];
+  $('#app').innerHTML = '<div class="review"><div class="sub">오늘의 복습</div><div class="oneline">' + esc(n.oneLine) + '</div>' +
+    '<div class="row" style="justify-content:center;margin-bottom:12px">' + (n.lenses || []).map(l => '<span class="tag lens">' + esc(l) + '</span>').join('') + '</div>' +
+    '<p class="hint">이 한 줄만 보고 노트 내용이 떠오르나요?</p>' +
+    '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" id="rk">떠올랐어요</button><button class="btn" id="rn">다시 볼래요</button><button class="btn" id="ro">원문 보기</button></div></div>';
+  $('#rk').onclick = () => { n.reviewedAt = Date.now(); n.recalled = (n.recalled || 0) + 1; save(); toast('좋아요! 다음 한 줄이에요'); renderReview(); };
+  $('#rn').onclick = () => { n.reviewedAt = Date.now(); n.forgot = (n.forgot || 0) + 1; save(); toast('다음에 또 보여 드릴게요'); renderReview(); };
+  $('#ro').onclick = () => openDetail(n.id);
+}
+
+function renderSettings() {
+  const st = data.settings.style, L = data.settings.lenses, pf = data.settings.profile;
+  const sug = SUGGEST.filter(x => !L.some(l => l.name === x));
+  const opt = (map, cur) => Object.keys(map).map(k => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(map[k]) + '</option>').join('');
+  const ai = getAI();
+  const aiHtml = '<h3>AI로 한 줄 자동 만들기 (Google Gemini)</h3>' +
+    '<div class="privacy">⚠️ 무료 사용량으로 쓰면 Google이 입력 내용을 서비스 개선에 쓰고 사람이 읽을 수도 있다고 안내해요(2026-03 약관 기준이니 직접 확인하세요). <b>개인적이거나 민감한 내용은 넣지 마세요.</b> 결제 계정이 연결된 프로젝트의 키는 유료로 취급되어 약관이 달라요. 키는 이 브라우저에만 저장되고 백업 파일에는 들어가지 않아요.</div>' +
+    '<div class="row"><input type="password" id="ai-key" placeholder="Gemini API 키 붙여넣기" value="' + esc(ai.key || '') + '" autocomplete="off" style="flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px"><button class="btn" id="ai-check">연결 확인</button><button class="btn" id="ai-test">한 줄 시험</button><button class="btn" id="ai-find">되는 모델 찾기</button></div>' +
+    '<div class="field" style="margin-top:10px"><label>모델 (연결 확인 후 고를 수 있어요)</label><select id="ai-model">' + (ai.model ? '<option value="' + esc(ai.model) + '" selected>' + esc(ai.model.replace('models/', '')) + '</option>' : '<option value="">(연결 확인을 먼저 눌러 주세요)</option>') + '</select></div>' +
+    '<div class="row"><label class="chip' + (ai.consent ? ' on' : '') + '" id="ai-consent">위 안내를 이해했어요</label><label class="chip' + (ai.auto !== false ? ' on' : '') + '" id="ai-auto">저장할 때 자동으로 만들기</label><button class="btn small danger" id="ai-clear">키 지우기</button></div>' +
+    '<div class="hint" id="ai-status">' + (aiReady() ? '✅ 연결 준비됨: ' + esc(ai.model.replace('models/', '')) + ' (이제 저장하면 자동으로 만들어요. 안 되면 "한 줄 시험"을 눌러 보세요)' : '⚠️ 아직 준비되지 않았어요. 빠진 것: ' + [!ai.key ? '키' : '', !ai.model ? '모델(연결 확인을 누르세요)' : '', !ai.consent ? '"위 안내를 이해했어요" 체크' : ''].filter(Boolean).join(', ')) + '</div>';
+  const typeInfo = pf && TYPES[pf.code];
+  const profileHtml = pf && typeInfo
+    ? '<div class="typecard"><div class="sub">내 기억 유형</div><div class="tname">' + esc(typeInfo[0]) + '</div><p>' + esc(typeInfo[1]) + '</p>' +
+      '<div class="hint">재미로 보는 기억 취향 검사예요. 실제로 도움이 되는지는 써 보며 확인하세요.</div>' +
+      '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="q-again">다시 검사</button></div></div>'
+    : quizCta();
+  $('#app').innerHTML =
+    '<div class="privacy">🔒 아래 설정도 이 브라우저에만 저장돼요. 한 줄을 만들 때 쓰는 <b>프롬프트</b>에는 "포함"이 켜진 렌즈가 들어가요. 챗봇에 붙여넣기 전에 한 번 확인하세요.</div>' +
+    profileHtml +
+    '<h3>세부 설정 — 검사 결과를 직접 고칠 수 있어요</h3>' +
+    '<div class="field"><label>나의 렌즈 (관심사, 하는 일, 요즘 상황)</label><div class="chips" id="lenses">' +
+    (L.length ? L.map(l => '<span class="chip' + (l.include ? ' on' : '') + '" data-id="' + l.id + '" title="눌러서 프롬프트 포함 켜기/끄기">' + esc(l.name) + '<span class="x" data-del="' + l.id + '">✕</span></span>').join('') : '<span class="hint">아직 없어요. 검사를 하거나 아래에서 추가해 보세요.</span>') + '</div>' +
+    '<div class="hint">칩을 누르면 포함(진한 색)/제외가 바뀌어요. 가족 같은 민감한 것은 제외해 둘 수 있어요.</div></div>' +
+    '<div class="row"><input type="text" id="newlens" placeholder="예: 요리, 팀 리딩, 아이 학습" style="flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px"><button class="btn primary" id="addlens">추가</button></div>' +
+    (sug.length ? '<div class="chips" id="sug" style="margin-top:8px">' + sug.map(x => '<span class="chip" data-s="' + esc(x) + '">+ ' + esc(x) + '</span>').join('') + '</div>' : '') +
+    '<h3>보이는 영역</h3><div class="chips" id="doms">' + DOMAINS.map(d => '<span class="chip' + (data.settings.hiddenDomains.includes(d) ? '' : ' on') + '" data-d="' + esc(d) + '">' + esc(d) + '</span>').join('') + '</div>' +
+    '<h3>디자인</h3><div class="field"><label>테마</label><select id="s-theme"><option value="sun"' + (data.settings.theme !== 'classic' ? ' selected' : '') + '>아침 햇살</option><option value="classic"' + (data.settings.theme === 'classic' ? ' selected' : '') + '>기본</option></select></div>' +
+    '<h3>한 줄 스타일</h3>' +
+    '<div class="field"><label>형태</label><select id="s-shape">' + opt(STYLE_LABEL.shape, st.shape) + '</select></div>' +
+    '<div class="field"><label>끝맺음</label><select id="s-ending">' + opt(STYLE_LABEL.ending, st.ending) + '</select></div>' +
+    '<div class="field"><label>결</label><select id="s-flavor">' + opt(STYLE_LABEL.flavor, st.flavor) + '</select></div>' +
+    '<div class="field"><label>말투</label><select id="s-tone"><option value="다"' + (st.tone === '다' ? ' selected' : '') + '>~다</option><option value="요"' + (st.tone === '요' ? ' selected' : '') + '>~요</option></select></div>' +
+    '<div class="field"><label>분량 (글자 수 제한)</label><select id="s-len">' + Object.keys(LEN_LABEL).map(k => '<option value="' + k + '"' + (st.length === k ? ' selected' : '') + '>' + esc(LEN_LABEL[k].text) + '</option>').join('') + '</select></div>' +
+    aiHtml +
+    '<h3>백업</h3><div class="row"><button class="btn" id="exp">내보내기(JSON)</button><label class="btn" for="imp">가져오기</label><input type="file" id="imp" accept="application/json" style="display:none"><button class="btn danger" id="wipe">전부 지우기</button></div>' +
+    '<div class="hint">백업 파일에는 글과 설정이 들어가고, 첨부한 사진은 들어가지 않아요. 브라우저 데이터를 지우면 노트가 사라질 수 있으니 가끔 내려받으세요.</div>';
+  const refresh = () => { save(); renderSettings(); };
+  const qs = $('#q-start'); if (qs) qs.onclick = openQuiz;
+  const qa = $('#q-again'); if (qa) qa.onclick = openQuiz;
+  const addLens = name => { name = name.trim(); if (!name) return; if (L.some(l => l.name === name)) { toast('이미 있어요'); return; } L.push({ id: uid(), name, include: true }); refresh(); };
+  $('#addlens').onclick = () => addLens($('#newlens').value);
+  $('#newlens').onkeydown = e => { if (e.key === 'Enter') addLens(e.target.value); };
+  document.querySelectorAll('#lenses .chip').forEach(c => c.onclick = e => {
+    const del = e.target.dataset.del;
+    if (del) { data.settings.lenses = L.filter(l => l.id !== del); refresh(); return; }
+    const l = L.find(x => x.id === c.dataset.id); if (l) { l.include = !l.include; refresh(); }
+  });
+  document.querySelectorAll('#sug .chip').forEach(c => c.onclick = () => addLens(c.dataset.s));
+  document.querySelectorAll('#doms .chip').forEach(c => c.onclick = () => {
+    const d = c.dataset.d, h = data.settings.hiddenDomains;
+    data.settings.hiddenDomains = h.includes(d) ? h.filter(x => x !== d) : h.concat(d); refresh();
+  });
+  $('#s-theme').onchange = e => { data.settings.theme = e.target.value; save(); applyTheme(); };
+  $('#s-shape').onchange = e => { st.shape = e.target.value; save(); };
+  $('#s-ending').onchange = e => { st.ending = e.target.value; save(); };
+  $('#s-flavor').onchange = e => { st.flavor = e.target.value; save(); };
+  $('#s-tone').onchange = e => { st.tone = e.target.value; save(); };
+  $('#s-len').onchange = e => { st.length = e.target.value; save(); };
+  $('#ai-key').onchange = e => setAI({ key: e.target.value.trim() });
+  $('#ai-check').onclick = async () => {
+    const key = $('#ai-key').value.trim();
+    if (!key) { toast('키를 먼저 붙여넣어 주세요'); return; }
+    $('#ai-status').textContent = '확인하는 중…';
+    try {
+      const models = await listModels(key);
+      setAI({ models: models.map(m => m.name) });
+      if (!models.length) throw new Error('쓸 수 있는 모델이 없어요');
+      const sel = $('#ai-model');
+      sel.innerHTML = models.map(m => '<option value="' + esc(m.name) + '">' + esc(m.name.replace('models/', '')) + '</option>').join('');
+      const cur = getAI().model;
+      sel.value = models.some(m => m.name === cur) ? cur : models[0].name;
+      setAI({ model: sel.value });
+      $('#ai-status').textContent = '✅ 키를 확인했어요. 모델을 고르고 "위 안내를 이해했어요"를 켜 주세요.';
+    } catch (e) { $('#ai-status').textContent = '❌ ' + errMsg(e); }
+  };
+  $('#ai-find').onclick = async () => {
+    const a = getAI(), st = $('#ai-status');
+    if (!a.key) { st.textContent = '❌ 먼저 키를 붙여넣어 주세요.'; return; }
+    if (!a.consent) { st.textContent = '❌ 먼저 "위 안내를 이해했어요"를 켜 주세요.'; return; }
+    st.textContent = '모델 목록을 불러오는 중…';
+    let names = a.models;
+    try { if (!names || !names.length) { names = (await listModels(a.key)).map(m => m.name); setAI({ models: names }); } }
+    catch (e) { st.textContent = '❌ ' + errMsg(e); return; }
+    const list = names.slice(0, 12), tried = [];
+    for (let i = 0; i < list.length; i++) {
+      const name = list[i], short = name.replace('models/', '');
+      st.textContent = '시험하는 중… ' + short + ' (' + (i + 1) + '/' + list.length + ')';
+      const r = await probeModel(name);
+      tried.push(short + (r.ok ? ' ✅' : ' ✗' + r.status));
+      if (r.ok) { setAI({ model: name }); renderSettings(); $('#ai-status').textContent = '✅ 되는 모델을 찾아 골랐어요: ' + short + ' (시도: ' + tried.join(', ') + ')'; return; }
+      if (r.status === 0 || r.status === 400 || r.status === 401 || r.status === 403) {
+        st.textContent = '❌ ' + (r.status === 0 ? '네트워크 또는 브라우저가 호출을 막았어요' : '키나 권한 문제예요') + (r.msg ? ': ' + r.msg.slice(0, 100) : '') + ' (시도: ' + tried.join(', ') + ')';
+        return;
+      }
+    }
+    st.textContent = '❌ 쓸 수 있는 모델을 못 찾았어요. 시도: ' + tried.join(', ') + '. 무료 한도가 없는 계정일 수 있어요.';
+  };
+  $('#ai-test').onclick = async () => {
+    const a = getAI();
+    if (!a.key || !a.model) { $('#ai-status').textContent = '❌ 먼저 키를 붙여넣고 "연결 확인"으로 모델을 고르세요.'; return; }
+    if (!a.consent) { $('#ai-status').textContent = '❌ 먼저 "위 안내를 이해했어요"를 켜 주세요.'; return; }
+    $('#ai-status').textContent = '시험하는 중… (예시 문장 한 개만 보내요)';
+    try {
+      const r = await generateOneLine('비문학', '', '처음엔 기한 약속을 정하고 수시로 체크하다가 잘 돌아가면 강도와 주기를 낮춘다.');
+      $('#ai-status').textContent = '✅ 성공! 결과: ' + r.oneLine;
+    } catch (e) { $('#ai-status').textContent = '❌ 실패: ' + errMsg(e); }
+  };
+  $('#ai-model').onchange = e => setAI({ model: e.target.value });
+  $('#ai-consent').onclick = () => { setAI({ consent: !getAI().consent }); renderSettings(); };
+  $('#ai-auto').onclick = () => { setAI({ auto: getAI().auto === false }); renderSettings(); };
+  $('#ai-clear').onclick = () => { if (!confirm('저장된 키를 지울까요?')) return; aiState = {}; try { localStorage.removeItem(AI_KEY); } catch (e) {} renderSettings(); };
+  $('#exp').onclick = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'readnote-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); URL.revokeObjectURL(a.href);
+  };
+  $('#imp').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try { const d = JSON.parse(r.result); if (!d || !Array.isArray(d.notes)) throw new Error('형식이 달라요'); if (!confirm('지금 데이터를 이 파일 내용으로 바꿀까요?')) return; localStorage.setItem(LS_KEY, JSON.stringify(d)); data = load(); toast('가져왔어요'); render(); }
+      catch (err) { toast('가져오지 못했어요: ' + err.message); }
+    };
+    r.readAsText(f);
+  };
+  $('#wipe').onclick = async () => {
+    if (!confirm('노트와 설정을 모두 지울까요? 되돌릴 수 없어요.')) return;
+    for (const n of data.notes) { try { await delImg(n.id); } catch (e) {} }
+    data = defaultData(); save(); toast('지웠어요'); render();
+  };
+}
+
+/* ---------- 시트(상세, 편집, 검사) ---------- */
+function openSheet(html) { $('#sheet').innerHTML = html; $('#overlay').classList.add('show'); }
+function closeSheet() { $('#overlay').classList.remove('show'); $('#sheet').innerHTML = ''; }
+$('#overlay').onclick = e => { if (e.target.id === 'overlay' && !quiz) closeSheet(); };
+
+/* ----- 나 알아보기 검사 ----- */
+let quiz = null;
+function openQuiz() { quiz = { step: 0, ans: [], lens: new Set(), job: '', dom: new Set() }; renderQuiz(); $('#overlay').classList.add('show'); }
+function endQuiz() { quiz = null; closeSheet(); }
+function computeType() {
+  const res = {};
+  Object.keys(PAIR_MAP).forEach(pair => {
+    const idx = QUIZ.map((q, i) => q.pair === pair ? i : -1).filter(i => i >= 0);
+    const na = idx.filter(i => quiz.ans[i] === 'A').length;
+    res[pair] = na * 2 > idx.length ? PAIR_MAP[pair][0] : PAIR_MAP[pair][1];
+  });
+  res.code = res.shape + '-' + res.ending + '-' + res.flavor;
+  return res;
+}
+function renderQuiz() {
+  const total = QUIZ.length, last = total + 2;
+  const bar = '<div class="qbar"><i style="width:' + Math.round(quiz.step / (last + 1) * 100) + '%"></i></div>';
+  const nav = (back) => '<div class="row" style="margin-top:14px">' + (back ? '<button class="btn small" id="q-back">이전</button>' : '') + '<button class="btn small" id="q-x">그만두기</button></div>';
+  const wireNav = () => {
+    const b = $('#q-back'); if (b) b.onclick = () => { quiz.step--; renderQuiz(); };
+    const x = $('#q-x'); if (x) x.onclick = endQuiz;
+  };
+  if (quiz.step < total) {
+    const q = QUIZ[quiz.step];
+    $('#sheet').innerHTML = '<div class="sub">' + (quiz.step + 1) + ' / ' + total + ' · 직감으로 골라 주세요</div>' + bar + '<h2>' + esc(q.q) + '</h2>' +
+      '<button class="qbtn" data-a="A">' + esc(q.a) + '</button><button class="qbtn" data-a="B">' + esc(q.b) + '</button>' + nav(quiz.step > 0);
+    document.querySelectorAll('.qbtn').forEach(b => b.onclick = () => { quiz.ans[quiz.step] = b.dataset.a; quiz.step++; renderQuiz(); });
+    wireNav();
+  } else if (quiz.step === total) {
+    $('#sheet').innerHTML = '<div class="sub">렌즈 찾기</div>' + bar + '<h2>한 줄에 연결할 나의 렌즈를 골라 주세요</h2>' +
+      '<div class="hint" style="margin-bottom:10px">여러 개 골라도 되고, 안 골라도 돼요. 한 줄을 만들 때는 노트마다 1~2개만 쓰여요. 가족 같은 민감한 것은 나중에 설정에서 프롬프트 포함을 끌 수 있어요.</div>' +
+      LENS_GROUPS.map((g, gi) => '<div class="field"><label>' + esc(g.title) + '</label><div class="chips" data-g="' + gi + '">' +
+        g.items.map(x => '<span class="chip' + (quiz.lens.has(x) ? ' on' : '') + '" data-l="' + esc(x) + '">' + esc(x) + '</span>').join('') + '</div></div>').join('') +
+      '<div class="field"><label>하는 일 (직접 입력, 선택) — 예: 디자이너, 교사, 개발자</label><input type="text" id="q-job" value="' + esc(quiz.job) + '"></div>' +
+      '<div class="row"><button class="btn primary" id="q-next">다음</button></div>' + nav(true);
+    document.querySelectorAll('.chips[data-g] .chip').forEach(c => c.onclick = () => { const v = c.dataset.l; quiz.lens.has(v) ? quiz.lens.delete(v) : quiz.lens.add(v); c.classList.toggle('on'); });
+    $('#q-next').onclick = () => { quiz.job = $('#q-job').value.trim(); quiz.step++; renderQuiz(); };
+    wireNav();
+  } else if (quiz.step === total + 1) {
+    $('#sheet').innerHTML = '<div class="sub">영역 고르기</div>' + bar + '<h2>자주 읽는 책의 영역을 골라 주세요</h2>' +
+      '<div class="hint" style="margin-bottom:10px">고른 영역이 노트 분류에 우선 보여요. 아무것도 안 고르면 전부 보여요.</div>' +
+      '<div class="chips" id="q-doms">' + DOMAINS.map(d => '<span class="chip' + (quiz.dom.has(d) ? ' on' : '') + '" data-d="' + esc(d) + '">' + esc(d) + '</span>').join('') + '</div>' +
+      '<div class="row" style="margin-top:14px"><button class="btn primary" id="q-next">결과 보기</button></div>' + nav(true);
+    document.querySelectorAll('#q-doms .chip').forEach(c => c.onclick = () => { const v = c.dataset.d; quiz.dom.has(v) ? quiz.dom.delete(v) : quiz.dom.add(v); c.classList.toggle('on'); });
+    $('#q-next').onclick = () => { quiz.step++; renderQuiz(); };
+    wireNav();
+  } else {
+    const r = computeType(), info = TYPES[r.code];
+    const lensList = Array.from(quiz.lens).concat(quiz.job ? [quiz.job] : []);
+    $('#sheet').innerHTML = '<div class="sub">결과</div>' + bar +
+      '<div class="typecard"><div class="sub">나의 기억 유형</div><div class="tname">' + esc(info[0]) + '</div><p>' + esc(info[1]) + '</p>' +
+      '<ul class="stylelist"><li>형태: ' + esc(STYLE_LABEL.shape[r.shape === 'scene' ? 'scene' : 'structure']) + '</li><li>끝맺음: ' + esc(STYLE_LABEL.ending[r.ending]) + '</li><li>결: ' + esc(STYLE_LABEL.flavor[r.flavor === 'story' ? 'story' : 'emotion']) + '</li></ul>' +
+      '<div class="hint">재미로 보는 기억 취향 검사예요. 과학적 진단이 아니고, 실제로 도움이 되는지는 써 보며 확인하세요. 설정에서 언제든 고칠 수 있어요.</div></div>' +
+      '<div class="field"><label>렌즈로 추가할 것</label><div class="chips">' + (lensList.length ? lensList.map(x => '<span class="tag lens">' + esc(x) + '</span>').join('') : '<span class="hint">없음</span>') + '</div></div>' +
+      '<div class="field"><label>우선 보일 영역</label><div class="chips">' + (quiz.dom.size ? Array.from(quiz.dom).map(x => '<span class="tag">' + esc(x) + '</span>').join('') : '<span class="hint">전부</span>') + '</div></div>' +
+      '<div class="row"><button class="btn primary" id="q-apply">저장하고 시작</button></div>' + nav(true);
+    $('#q-apply').onclick = applyQuiz;
+    wireNav();
+  }
+}
+function applyQuiz() {
+  const r = computeType();
+  data.settings.style.shape = r.shape;
+  data.settings.style.ending = r.ending;
+  data.settings.style.flavor = r.flavor;
+  const names = Array.from(quiz.lens).concat(quiz.job ? [quiz.job] : []);
+  names.forEach(n => { if (!data.settings.lenses.some(l => l.name === n)) data.settings.lenses.push({ id: uid(), name: n, include: true }); });
+  if (quiz.dom.size) data.settings.hiddenDomains = DOMAINS.filter(d => !quiz.dom.has(d));
+  data.settings.profile = { code: r.code, doneAt: Date.now() };
+  save(); endQuiz(); toast('설정을 맞췄어요'); render();
+}
+
+/* ----- 상세, 편집 ----- */
+async function openDetail(id) {
+  const n = data.notes.find(x => x.id === id); if (!n) return;
+  const tags = (n.domain ? iconHtml(n.domain, 'sm') : '') + '<span class="tag">' + esc(n.genre) + '</span>' + (n.domain ? '<span class="tag">' + esc(n.domain) + '</span>' : '') +
+    (n.lenses || []).map(l => '<span class="tag lens">' + esc(l) + '</span>').join('') + (n.source ? '<span class="src">' + esc(n.source) + '</span>' : '');
+  openSheet(
+    '<div class="dhead"><button class="iconbtn" id="d-close" aria-label="닫기">✕</button><div class="grow"></div>' +
+    '<button class="iconbtn' + (n.star ? ' on' : '') + '" id="d-star" aria-label="중요 표시">' + HEART + '</button>' +
+    '<button class="iconbtn" id="d-edit" aria-label="편집">✏️</button>' +
+    '<button class="iconbtn" id="d-del" aria-label="삭제">🗑</button></div>' +
+    (n.hasImage ? '<div id="imgbox"><span class="hint">사진 불러오는 중…</span></div>' : '') +
+    '<div class="sub">제목 (기억 한 줄)</div>' +
+    '<div id="d-titlerow" class="row" style="align-items:flex-start;margin:4px 0 10px"><h2 id="d-title" style="flex:1 1 100%;margin:0;min-width:0">' + (n.oneLine ? esc(n.oneLine) : '<span class="hint">아직 제목이 없어요</span>') + '</h2><button class="btn small" id="d-title-edit">✏️ 제목 수정</button></div>' +
+    (!n.oneLine && aiReady() ? '<div class="row" style="margin-bottom:8px"><button class="btn primary small" id="d-ai">✨ AI로 한 줄 만들기</button></div>' : '') +
+    (!n.oneLine && n.aiError ? '<div class="hint" style="margin-bottom:8px">⚠️ 지난 시도 실패: ' + esc(n.aiError) + '</div>' : '') +
+    '<div class="row" style="margin-bottom:6px">' + tags + '</div>' +
+    ((n.keywords || []).length ? '<div class="hint">키워드: ' + (n.keywords || []).map(esc).join(', ') + '</div>' : '') +
+    '<h3>내가 쓴 글</h3><div class="detail-text">' + (n.text ? esc(n.text) : '<span class="hint">(글 없이 사진만 저장했어요)</span>') + '</div>');
+  $('#d-close').onclick = closeSheet;
+  const dai = $('#d-ai'); if (dai) dai.onclick = () => { closeSheet(); autoOneLine(id); };
+  $('#d-star').onclick = () => { n.star = !n.star; save(); closeSheet(); render(); };
+  $('#d-edit').onclick = () => openEditor(id);
+  $('#d-del').onclick = async () => { if (!confirm('이 노트를 삭제할까요?')) return; try { await delImg(id); } catch (e) {} data.notes = data.notes.filter(x => x.id !== id); save(); closeSheet(); render(); toast('삭제했어요'); };
+  $('#d-title-edit').onclick = () => {
+    $('#d-titlerow').innerHTML = '<textarea id="d-title-in" style="width:100%;min-height:76px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:16px;font-weight:600">' + esc(n.oneLine || '') + '</textarea>' +
+      '<div class="row"><button class="btn primary small" id="d-title-save">저장</button><button class="btn small" id="d-title-cancel">취소</button></div>';
+    $('#d-title-in').focus();
+    $('#d-title-save').onclick = () => { n.oneLine = $('#d-title-in').value.trim(); save(); render(); openDetail(id); toast('제목을 고쳤어요'); };
+    $('#d-title-cancel').onclick = () => openDetail(id);
+  };
+  if (n.hasImage) {
+    const box = $('#imgbox');
+    try {
+      const b = await getImg(id);
+      if (b) {
+        const im = document.createElement('img'); im.className = 'detail-img'; im.src = URL.createObjectURL(b); im.title = '누르면 원본 크기로 열려요';
+        im.onclick = () => window.open(im.src, '_blank');
+        box.innerHTML = ''; box.appendChild(im);
+      } else { box.innerHTML = '<span class="hint">사진을 찾지 못했어요. 브라우저 데이터가 지워졌을 수 있어요.</span>'; }
+    } catch (e) { box.innerHTML = '<span class="hint">사진을 불러오지 못했어요. 이 환경에서는 사진 저장이 막혀 있을 수 있어요.</span>'; }
+  }
+}
+
+function openEditor(id) {
+  const ex = id ? data.notes.find(x => x.id === id) : null;
+  const n = ex ? Object.assign({}, ex, { lenses: (ex.lenses || []).slice(), keywords: (ex.keywords || []).slice() }) : { id: uid(), createdAt: Date.now(), genre: '비문학', source: '', text: '', oneLine: '', domain: '', lenses: [], keywords: [], star: false, hasImage: false };
+  let newImg = null;
+  const domOpts = '<option value="">(선택 안 함)</option>' + DOMAINS.map(d => '<option' + (n.domain === d ? ' selected' : '') + '>' + esc(d) + '</option>').join('');
+  const allLens = data.settings.lenses.map(l => l.name);
+  n.lenses.forEach(x => { if (!allLens.includes(x)) allLens.push(x); });
+  openSheet('<h2>' + (ex ? '노트 편집' : '새 노트') + '</h2>' +
+    '<div class="field"><label>장르</label><div class="chips"><span class="chip' + (n.genre === '비문학' ? ' on' : '') + '" data-g="비문학">비문학</span><span class="chip' + (n.genre === '문학' ? ' on' : '') + '" data-g="문학">문학</span></div></div>' +
+    '<div class="field"><label>출처 (책 이름, 선택)</label><input type="text" id="e-src" value="' + esc(n.source) + '"></div>' +
+    '<div class="field"><label>노트 — 그냥 쓰세요 (옮겨 적은 글, 내 생각, 메모 모두 OK)</label><textarea id="e-text">' + esc(n.text) + '</textarea></div>' +
+    '<div class="field"><label>사진 첨부 (선택, 이 브라우저에만 저장)</label><input type="file" id="e-img" accept="image/*"><div class="hint" id="e-imginfo">' + (n.hasImage ? '첨부된 사진이 있어요. 새로 고르면 바뀌어요.' : '') + '</div></div>' +
+    '<div class="box"><b>기억 한 줄 만들기</b><div class="hint">① 아래 버튼으로 프롬프트를 복사 → ② 쓰는 챗봇에 붙여넣기 → ③ 나온 네 줄(한줄/영역/렌즈/키워드)을 아래 칸에 붙여넣고 "채우기"</div>' +
+    '<div class="row" style="margin:8px 0">' + (aiReady() ? '<button class="btn" id="e-ai">✨ AI로 한 줄 만들기</button>' : '') + '<button class="btn" id="e-copy">프롬프트 복사</button></div>' +
+    (aiReady() ? '' : '<div class="hint">AI 자동 만들기는 [내 설정]에서 연결할 수 있어요.</div>') +
+    '<textarea id="e-paste" class="short" style="width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px" placeholder="챗봇 결과를 여기에 붙여넣기"></textarea>' +
+    '<div class="row" style="margin-top:8px"><button class="btn" id="e-fill">채우기</button></div></div>' +
+    '<div class="field"><label>기억 한 줄 (직접 써도 돼요) <span id="e-cnt" class="hint"></span></label><textarea id="e-one" class="short">' + esc(n.oneLine) + '</textarea></div>' +
+    '<div class="field"><label>영역</label><select id="e-dom">' + domOpts + '</select></div>' +
+    '<div class="field"><label>연결한 렌즈</label><div class="chips" id="e-lens">' + (allLens.length ? allLens.map(x => '<span class="chip' + (n.lenses.includes(x) ? ' on' : '') + '" data-l="' + esc(x) + '">' + esc(x) + '</span>').join('') : '<span class="hint">설정에서 렌즈를 추가하면 여기서 고를 수 있어요.</span>') + '</div></div>' +
+    '<div class="field"><label>키워드 (쉼표로 구분)</label><input type="text" id="e-kw" value="' + esc(n.keywords.join(', ')) + '"></div>' +
+    '<div class="row"><button class="btn primary" id="e-save">저장</button><button class="btn" id="e-cancel">취소</button></div>');
+
+  const readForm = () => { n.source = $('#e-src').value.trim(); n.text = $('#e-text').value; n.oneLine = $('#e-one').value.trim(); n.domain = $('#e-dom').value; n.keywords = $('#e-kw').value.split(/[,，]/).map(x => x.trim()).filter(Boolean); };
+  document.querySelectorAll('[data-g]').forEach(c => c.onclick = () => { n.genre = c.dataset.g; document.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x.dataset.g === n.genre)); });
+  document.querySelectorAll('#e-lens .chip').forEach(c => c.onclick = () => { const l = c.dataset.l; n.lenses = n.lenses.includes(l) ? n.lenses.filter(x => x !== l) : n.lenses.concat(l); c.classList.toggle('on'); });
+  $('#e-img').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { newImg = await shrinkImage(f); $('#e-imginfo').textContent = '사진을 준비했어요 (' + Math.round(newImg.size / 1024) + 'KB). 저장하면 보관돼요.'; }
+    catch (err) { toast(err.message); }
+  };
+  const updCnt = () => {
+    const l = $('#e-one').value.length, max = (LEN_LABEL[data.settings.style.length] || LEN_LABEL.mid).max;
+    $('#e-cnt').textContent = l ? l + '자 (권장 ' + max + '자 이내)' + (l > max ? ' · 길어서 카드에서 잘릴 수 있어요' : '') : '';
+    $('#e-cnt').style.color = l > max ? 'var(--danger)' : '';
+  };
+  $('#e-one').oninput = updCnt; updCnt();
+  const fillFromResult = r => {
+    $('#e-one').value = r.oneLine; updCnt();
+    if (DOMAINS.includes(r.domain)) $('#e-dom').value = r.domain;
+    if (r.keywords.length) $('#e-kw').value = r.keywords.join(', ');
+    n.lenses = r.lenses.slice();
+    const box = $('#e-lens');
+    r.lenses.forEach(x => { if (![...box.querySelectorAll('.chip')].some(c => c.dataset.l === x)) { const s = document.createElement('span'); s.className = 'chip'; s.dataset.l = x; s.textContent = x; s.onclick = () => { n.lenses = n.lenses.includes(x) ? n.lenses.filter(y => y !== x) : n.lenses.concat(x); s.classList.toggle('on'); }; box.appendChild(s); } });
+    box.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', n.lenses.includes(c.dataset.l)));
+  };
+  const eai = $('#e-ai');
+  if (eai) eai.onclick = async () => {
+    readForm();
+    if (!n.text.trim()) { toast('먼저 노트를 써 주세요'); return; }
+    eai.disabled = true; eai.textContent = '만드는 중…'; showBusy('한 줄 만드는 중…');
+    try { fillFromResult(await generateOneLine(n.genre, n.source, n.text)); toast('한 줄을 만들었어요. 확인하고 저장하세요'); }
+    catch (e) { toast(errMsg(e)); }
+    hideBusy(); eai.disabled = false; eai.textContent = '✨ AI로 한 줄 만들기';
+  };
+  $('#e-copy').onclick = async () => {
+    readForm();
+    if (!n.text.trim()) { toast('먼저 노트를 써 주세요'); return; }
+    toast(await copyText(buildPrompt(n.genre, n.source, n.text)) ? '프롬프트를 복사했어요. 챗봇에 붙여넣으세요' : '복사하지 못했어요');
+  };
+  $('#e-fill').onclick = () => {
+    const r = parseResult($('#e-paste').value);
+    if (!r.oneLine) { toast('"한줄:" 형식을 찾지 못했어요. 직접 입력해도 돼요'); return; }
+    $('#e-one').value = r.oneLine; updCnt();
+    if (DOMAINS.includes(r.domain)) $('#e-dom').value = r.domain;
+    $('#e-kw').value = r.keywords.join(', ');
+    n.lenses = r.lenses.slice();
+    const box = $('#e-lens');
+    r.lenses.forEach(x => { if (![...box.querySelectorAll('.chip')].some(c => c.dataset.l === x)) { const s = document.createElement('span'); s.className = 'chip'; s.dataset.l = x; s.textContent = x; s.onclick = () => { n.lenses = n.lenses.includes(x) ? n.lenses.filter(y => y !== x) : n.lenses.concat(x); s.classList.toggle('on'); }; box.appendChild(s); } });
+    box.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', n.lenses.includes(c.dataset.l)));
+    toast('채웠어요. 확인하고 저장하세요');
+  };
+  $('#e-cancel').onclick = closeSheet;
+  $('#e-save').onclick = async () => {
+    readForm();
+    if (!n.text.trim() && !newImg && !n.hasImage) { toast('노트나 사진이 필요해요'); return; }
+    try { if (newImg) { await putImg(n.id, newImg); try { await putImg(n.id + '-t', await shrinkImage(newImg, 520)); } catch (e2) {} thumbCache.delete(n.id); n.hasImage = true; } } catch (e) { toast('사진을 저장하지 못했어요'); return; }
+    if (ex) Object.assign(ex, n); else data.notes.push(n);
+    save(); closeSheet(); render(); toast('저장했어요');
+    if (aiReady() && getAI().auto !== false && !n.oneLine && n.text.trim()) autoOneLine(n.id);
+    else if (!n.oneLine && n.text.trim()) {
+      const why = !aiReady() ? 'AI가 연결되지 않았어요(내 설정 → AI로 한 줄 자동 만들기)' : '"저장할 때 자동으로 만들기"가 꺼져 있어요';
+      toast('한 줄은 비어 있어요. ' + why + '. 노트를 열어 "프롬프트 복사"나 AI 버튼으로 만들 수 있어요.', 8000);
+    }
+  };
+}
+
+/* ---------- 이벤트 ---------- */
+const goTab = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; $('#bnav').classList.remove('min'); render(); window.scrollTo(0, 0); } };
+$('#nav').onclick = goTab; $('#bnav').onclick = goTab;
+$('#newbtn').onclick = () => openEditor(null);
+$('#fabnew').onclick = () => openEditor(null);
+let lastY = 0;
+window.addEventListener('scroll', () => {
+  const y = window.scrollY, bar = $('#bnav');
+  if (y > lastY + 6 && y > 80) bar.classList.add('min');
+  else if (y < lastY - 6 || y < 40) bar.classList.remove('min');
+  lastY = y;
+}, { passive: true });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !quiz) closeSheet(); });
+applyTheme();
+render();
+</script>
+</body>
+</html>
