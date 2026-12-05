@@ -1,7 +1,7 @@
 # 04. PRD (1주차 초안): re:me BOOK
 
 작성일: 2026-12-04
-근거: 01_market.md, 02_interview.md(설문 24명), 03_domain-story.md(작성자 본인 답변)
+근거: 01_market.md, 02_interview.md(설문 24명, 작성자 본인 인터뷰 1건), 03_domain-story.md(작성자 본인 답변)
 상태: 초안. 다른 사람 인터뷰는 아직 안 함. [가정] 표시는 확인 전.
 
 ## 한 줄 정의
