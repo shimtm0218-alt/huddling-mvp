@@ -497,11 +497,12 @@ function load() {
 let data = load();
 const storageOK = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return true; } catch (e) { return false; } })();
 function save() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); }
+  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); return true; }
   catch (e) {
     toast(e && e.name === 'QuotaExceededError'
       ? '저장 공간이 부족해요. 백업을 내려받고 정리해 주세요.'
-      : '이 환경에서는 저장할 수 없어요. 파일을 크롬이나 사파리로 직접 열어 주세요.');
+      : '이 환경에서는 저장할 수 없어요. 파일을 크롬이나 사파리로 직접 열어 주세요.', 8000);
+    return false;
   }
 }
 
@@ -1195,8 +1196,11 @@ function openEditor(id) {
     readForm();
     if (!n.text.trim() && !newImg && !n.hasImage) { toast('노트나 사진이 필요해요'); return; }
     try { if (newImg) { await putImg(n.id, newImg); try { await putImg(n.id + '-t', await shrinkImage(newImg, 520)); } catch (e2) {} thumbCache.delete(n.id); n.hasImage = true; } } catch (e) { toast('사진을 저장하지 못했어요'); return; }
+    const before = ex && Object.assign({}, ex);
     if (ex) Object.assign(ex, n); else data.notes.push(n);
-    save(); closeSheet(); render(); toast('저장했어요');
+    // 저장에 실패하면 안내만 남기고 창을 닫지 않는다. 쓴 글이 사라지지 않게.
+    if (!save()) { if (ex) Object.assign(ex, before); else data.notes.pop(); return; }
+    closeSheet(); render(); toast('저장했어요');
     if (n.oneLine) return;
     if (getAI().auto === false) return;
     if (await canGenerate()) autoOneLine(n.id);
