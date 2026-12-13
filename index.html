@@ -92,14 +92,14 @@ h3{font-size:16px;margin:26px 0 10px}
 .media.typo{display:flex;align-items:center;padding:22px 24px}
 .media.typo .oneline{margin:0;font-size:17px;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;color:inherit}
 .media.typo .oneline.empty{font-weight:500;font-size:15px;opacity:.7}
+.media.photo{isolation:isolate}
+.media.photo img{position:absolute;inset:0;z-index:-3}
+.media.photo::after{content:'';position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,color-mix(in srgb,var(--veil,var(--surface)) 55%,transparent),color-mix(in srgb,var(--veil,var(--surface)) 86%,transparent) 45%,color-mix(in srgb,var(--veil,var(--surface)) 70%,transparent))}
 .phmsg{position:absolute;left:12px;bottom:12px;font-size:12px;color:var(--muted)}
 .heart{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.88);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .heart svg{width:19px;height:19px;fill:rgba(0,0,0,.3);stroke:#fff;stroke-width:2}
 .heart.on svg{fill:var(--accent);stroke:var(--accent)}
 .cbody{padding:11px 2px 0}
-.chead{min-height:3.1em;padding:0 2px 8px;display:flex;align-items:flex-end}
-.chead .oneline{width:100%;margin:0;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.media.typo .quote{font-size:14px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;word-break:keep-all;width:100%}
 .oneline{font-size:16px;font-weight:600;margin:2px 0 8px;word-break:keep-all}
 .oneline.empty{color:var(--muted);font-weight:400;font-size:14px}
 .cbody .oneline{margin:0 0 4px;font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -216,7 +216,7 @@ html[data-theme="sun"] .box,
 html[data-theme="sun"] .privacy,
 html[data-theme="sun"] .detail-text{background:var(--surface)}
 /* 사진 없는 카드: 차분한 밝은 면 + 아래쪽에 번지는 색(영역별로 달라 카드를 구분) + 가운데 정렬. 줄 패턴 없음 */
-html[data-theme="sun"] .media.typo{isolation:isolate;background:#f5f6f8;color:var(--ink);justify-content:center;text-align:center;padding:28px 26px 40px}
+html[data-theme="sun"] .media.typo{--veil:#f5f6f8;isolation:isolate;background:#f5f6f8;color:var(--ink);justify-content:center;text-align:center;padding:28px 26px 40px}
 html[data-theme="sun"] .media.typo .oneline{font-weight:600;font-size:18px;line-height:1.55;letter-spacing:-.03em;color:var(--ink)}
 html[data-theme="sun"] .media.typo::before{
   content:'';position:absolute;left:-14%;right:-14%;bottom:-40%;height:92%;z-index:-1;
@@ -233,8 +233,6 @@ html[data-theme="sun"] .tone4{--glow:#78d3dc}
 html[data-theme="sun"] .tone5{--glow:#c9e86a}
 html[data-theme="sun"] .tone6{--glow:#9fb0ff}
 html[data-theme="sun"] .tone7{--glow:#b8c0d0}
-html[data-theme="sun"] .chead{text-align:center}
-html[data-theme="sun"] .chead .oneline{font-size:16px;font-weight:700}
 html[data-theme="sun"] .cbody,
 html[data-theme="sun"] .cbody .cmeta{text-align:center}
 /* 큰 화면: 하늘빛·장밋빛·라일락이 번지는 배경 위에 흰 패널 */
@@ -261,7 +259,7 @@ html[data-theme="sun"] .cbody .cmeta{text-align:center}
   html[data-theme="sun"] body{background:linear-gradient(180deg,#16203a 0,#0f131b 280px) no-repeat,#0f131b}
   html[data-theme="sun"] .topbar{background:rgba(15,19,27,.8)}
   html[data-theme="sun"] .searchpill{background:#171c26}
-  html[data-theme="sun"] .media.typo{background:#1b202a;color:var(--ink)}
+  html[data-theme="sun"] .media.typo{--veil:#1b202a;background:#1b202a;color:var(--ink)}
   html[data-theme="sun"] .media.typo::before{opacity:.6}
 }
 @media (prefers-color-scheme: dark) and (min-width:768px){
@@ -792,12 +790,13 @@ function cardHtml(n) {
   const badge = iconHtml(n.domain, 'md');
   const sub = [n.domain, (n.lenses || []).join(' · ')].filter(Boolean).join(' · ');
   const meta = '<div class="cmeta">' + esc(sub || n.genre) + '</div><div class="cmeta">' + fmtDate(n.createdAt) + (n.source ? ' · ' + esc(n.source) : '') + '</div>';
+  // 글 노트와 사진 노트 모두 한 줄은 썸네일 안 같은 자리에 둔다.
   const title = n.oneLine ? '<div class="oneline">' + esc(n.oneLine) + '</div>' : '<div class="oneline empty">' + (n.aiError ? '⚠️ 한 줄을 못 만들었어요: ' + esc(n.aiError) : '한 줄이 아직 없어요. 눌러서 만들어 보세요.') + '</div>';
   const glow = ICON_HUE[n.domain] != null ? 'hsl(' + ICON_HUE[n.domain] + ' 85% 76%)' : '#b8c0d0';
   const media = n.hasImage
-    ? '<div class="media" data-img="' + n.id + '">' + badge + heart + '</div>'
-    : '<div class="media typo ' + toneOf(n.domain) + '" style="--glow:' + glow + '">' + badge + heart + '<div class="quote">' + esc(n.text) + '</div></div>';
-  return '<article class="card" data-id="' + n.id + '"><div class="chead">' + title + '</div>' + media + '<div class="cbody">' + meta + '</div></article>';
+    ? '<div class="media typo photo ' + toneOf(n.domain) + '" data-img="' + n.id + '" style="--glow:' + glow + '">' + badge + heart + title + '</div>'
+    : '<div class="media typo ' + toneOf(n.domain) + '" style="--glow:' + glow + '">' + badge + heart + title + '</div>';
+  return '<article class="card" data-id="' + n.id + '">' + media + '<div class="cbody">' + meta + '</div></article>';
 }
 
 function loadThumbs() {
@@ -1085,13 +1084,13 @@ async function openDetail(id) {
     '<button class="iconbtn' + (n.star ? ' on' : '') + '" id="d-star" aria-label="중요 표시">' + HEART + '</button>' +
     '<button class="iconbtn" id="d-edit" aria-label="편집">✏️</button>' +
     '<button class="iconbtn" id="d-del" aria-label="삭제">🗑</button></div>' +
+    (n.hasImage ? '<div id="imgbox"><span class="hint">사진 불러오는 중…</span></div>' : '') +
     '<div class="sub">제목 (기억 한 줄)</div>' +
     '<div id="d-titlerow" class="row" style="align-items:flex-start;margin:4px 0 10px"><h2 id="d-title" style="flex:1 1 100%;margin:0;min-width:0">' + (n.oneLine ? esc(n.oneLine) : '<span class="hint">아직 제목이 없어요</span>') + '</h2><button class="btn small" id="d-title-edit">✏️ 제목 수정</button></div>' +
     (!n.oneLine && ((n.text || '').trim() || n.hasImage) ? '<div class="row" style="margin-bottom:8px"><button class="btn primary small" id="d-ai">✨ AI로 한 줄 만들기</button><span class="hint">' + freeNote() + '</span></div>' : '') +
     (!n.oneLine && n.aiError ? '<div class="hint" style="margin-bottom:8px">⚠️ 지난 시도 실패: ' + esc(n.aiError) + '</div>' : '') +
     '<div class="row" style="margin-bottom:6px">' + tags + '</div>' +
     ((n.keywords || []).length ? '<div class="hint">키워드: ' + (n.keywords || []).map(esc).join(', ') + '</div>' : '') +
-    (n.hasImage ? '<h3>내가 남긴 사진</h3><div id="imgbox"><span class="hint">사진 불러오는 중…</span></div>' : '') +
     '<h3>내가 쓴 글</h3><div class="detail-text">' + (n.text ? esc(n.text) : '<span class="hint">(글 없이 사진만 저장했어요)</span>') + '</div>');
   $('#d-close').onclick = closeSheet;
   const dai = $('#d-ai'); if (dai) dai.onclick = async () => { if (!(await canGenerate())) return; closeSheet(); autoOneLine(id); };
