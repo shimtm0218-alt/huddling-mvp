@@ -133,6 +133,11 @@ h3{font-size:16px;margin:26px 0 10px}
 .field textarea{min-height:150px;resize:vertical}
 .field textarea.short{min-height:76px}
 .box{background:var(--surface);border-radius:16px;padding:14px;margin-bottom:16px}
+details summary{cursor:pointer;font-size:14px;color:var(--muted);padding:10px 0}
+details.more[open]>summary{margin-bottom:8px}
+.savebar{display:flex;gap:8px;position:sticky;bottom:-44px;margin:8px -18px -44px;padding:12px 18px 24px;background:var(--bg);z-index:2}
+.savebar .primary{flex:1}
+@media (min-width:640px){.savebar{bottom:-34px;margin:8px -28px -34px;padding:12px 28px 20px}}
 
 /* 복습, 설정, 검사 */
 .review{text-align:center;padding:34px 18px;max-width:640px;margin:0 auto;background:var(--surface);border-radius:24px}
@@ -1008,9 +1013,21 @@ function renderSettings() {
 }
 
 /* ---------- 시트(상세, 편집, 검사) ---------- */
-function openSheet(html) { $('#sheet').innerHTML = html; $('#overlay').classList.add('show'); }
-function closeSheet() { $('#overlay').classList.remove('show'); $('#sheet').innerHTML = ''; }
-$('#overlay').onclick = e => { if (e.target.id === 'overlay' && !quiz) closeSheet(); };
+let closeGuard = null, askingClose = false; // closeGuard: 편집 창에 저장 안 한 내용이 있는지 확인
+function openSheet(html) { closeGuard = null; $('#sheet').innerHTML = html; $('#overlay').classList.add('show'); }
+function closeSheet() { closeGuard = null; $('#overlay').classList.remove('show'); $('#sheet').innerHTML = ''; }
+// 사용자가 닫으려 할 때(바깥 누름, Esc, 취소)만 거친다.
+async function requestClose() {
+  if (askingClose) return;
+  if (closeGuard && closeGuard()) {
+    askingClose = true;
+    const ok = await ask('<h2>닫을까요?</h2><p>쓴 내용은 저장되지 않아요.</p>', '닫기', '계속 쓰기');
+    askingClose = false;
+    if (!ok) return;
+  }
+  closeSheet();
+}
+$('#overlay').onclick = e => { if (e.target.id === 'overlay' && !quiz) requestClose(); };
 
 /* ----- 나 알아보기 검사 ----- */
 let quiz = null;
@@ -1139,20 +1156,25 @@ function openEditor(id) {
   const allLens = data.settings.lenses.map(l => l.name);
   n.lenses.forEach(x => { if (!allLens.includes(x)) allLens.push(x); });
   openSheet('<h2>' + (ex ? '노트 편집' : '새 노트') + '</h2>' +
-    '<div class="field"><label>장르</label><div class="chips"><span class="chip' + (n.genre === '비문학' ? ' on' : '') + '" data-g="비문학">비문학</span><span class="chip' + (n.genre === '문학' ? ' on' : '') + '" data-g="문학">문학</span></div></div>' +
-    '<div class="field"><label>출처 (책 이름, 선택)</label><input type="text" id="e-src" value="' + esc(n.source) + '"></div>' +
     '<div class="field"><label>노트 — 그냥 쓰세요 (옮겨 적은 글, 내 생각, 메모 모두 OK)</label><textarea id="e-text">' + esc(n.text) + '</textarea></div>' +
     '<div class="field"><label>사진 첨부 (선택, 이 브라우저에만 저장)</label><input type="file" id="e-img" accept="image/*"><div class="hint" id="e-imginfo">' + (n.hasImage ? '첨부된 사진이 있어요. 새로 고르면 바뀌어요.' : '') + '</div></div>' +
-    '<div class="box"><b>기억 한 줄 만들기</b><div class="hint">① 아래 버튼으로 프롬프트를 복사 → ② 쓰는 챗봇에 붙여넣기 → ③ 나온 네 줄(한줄/영역/렌즈/키워드)을 아래 칸에 붙여넣고 "채우기"</div>' +
-    '<div class="row" style="margin:8px 0">' + '<button class="btn" id="e-ai">✨ AI로 한 줄 만들기</button><button class="btn" id="e-copy">프롬프트 복사</button></div>' +
+    (!ex && getAI().auto !== false ? '<div class="hint" style="margin:-6px 0 6px">저장하면 AI가 기억 한 줄을 만들어요.</div>' : '') +
+    '<details class="more"' + (ex ? ' open' : '') + '><summary>더 보기 (책 이름, 분류, 한 줄 직접 쓰기)</summary>' +
+    '<div class="field"><label>장르</label><div class="chips"><span class="chip' + (n.genre === '비문학' ? ' on' : '') + '" data-g="비문학">비문학</span><span class="chip' + (n.genre === '문학' ? ' on' : '') + '" data-g="문학">문학</span></div></div>' +
+    '<div class="field"><label>출처 (책 이름, 선택)</label><input type="text" id="e-src" value="' + esc(n.source) + '"></div>' +
+    '<div class="box"><b>기억 한 줄 만들기</b>' +
+    '<div class="row" style="margin:8px 0"><button class="btn" id="e-ai">✨ AI로 한 줄 만들기</button></div>' +
     '<div class="hint" id="e-free">' + freeNote() + '</div>' +
+    '<details><summary>챗봇에 직접 넣기</summary><div class="hint">① 프롬프트를 복사 → ② 쓰는 챗봇에 붙여넣기 → ③ 나온 네 줄(한줄/영역/렌즈/키워드)을 아래 칸에 붙여넣고 "채우기"</div>' +
+    '<div class="row" style="margin:8px 0"><button class="btn" id="e-copy">프롬프트 복사</button></div>' +
     '<textarea id="e-paste" class="short" style="width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px" placeholder="챗봇 결과를 여기에 붙여넣기"></textarea>' +
-    '<div class="row" style="margin-top:8px"><button class="btn" id="e-fill">채우기</button></div></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn" id="e-fill">채우기</button></div></details></div>' +
     '<div class="field"><label>기억 한 줄 (직접 써도 돼요) <span id="e-cnt" class="hint"></span></label><textarea id="e-one" class="short" maxlength="50">' + esc(n.oneLine) + '</textarea></div>' +
     '<div class="field"><label>영역</label><select id="e-dom">' + domOpts + '</select></div>' +
     '<div class="field"><label>연결한 렌즈</label><div class="chips" id="e-lens">' + (allLens.length ? allLens.map(x => '<span class="chip' + (n.lenses.includes(x) ? ' on' : '') + '" data-l="' + esc(x) + '">' + esc(x) + '</span>').join('') : '<span class="hint">설정에서 렌즈를 추가하면 여기서 고를 수 있어요.</span>') + '</div></div>' +
     '<div class="field"><label>키워드 (쉼표로 구분)</label><input type="text" id="e-kw" value="' + esc(n.keywords.join(', ')) + '"></div>' +
-    '<div class="row"><button class="btn primary" id="e-save">저장</button><button class="btn" id="e-cancel">취소</button></div>');
+    '</details>' +
+    '<div class="savebar"><button class="btn primary" id="e-save">저장</button><button class="btn" id="e-cancel">취소</button></div>');
 
   const readForm = () => { n.source = $('#e-src').value.trim(); n.text = $('#e-text').value; n.oneLine = $('#e-one').value.trim(); n.domain = $('#e-dom').value; n.keywords = $('#e-kw').value.split(/[,，]/).map(x => x.trim()).filter(Boolean); };
   document.querySelectorAll('[data-g]').forEach(c => c.onclick = () => { n.genre = c.dataset.g; document.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x.dataset.g === n.genre)); });
@@ -1204,7 +1226,10 @@ function openEditor(id) {
     box.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', n.lenses.includes(c.dataset.l)));
     toast('채웠어요. 확인하고 저장하세요');
   };
-  $('#e-cancel').onclick = closeSheet;
+  $('#e-cancel').onclick = requestClose;
+  const snapshot = () => JSON.stringify([n.genre, n.lenses, !!newImg, ['#e-src', '#e-text', '#e-one', '#e-dom', '#e-kw', '#e-paste'].map(x => $(x).value)]);
+  const opened = snapshot();
+  closeGuard = () => snapshot() !== opened;
   $('#e-save').onclick = async () => {
     readForm();
     if (!n.text.trim() && !newImg && !n.hasImage) { toast('노트나 사진이 필요해요'); return; }
@@ -1233,7 +1258,7 @@ window.addEventListener('scroll', () => {
   else if (y < lastY - 6 || y < 40) bar.classList.remove('min');
   lastY = y;
 }, { passive: true });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !quiz) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !quiz) requestClose(); });
 applyTheme();
 render();
 if (!data.settings.onboarded && !data.settings.lenses.length && !data.notes.length) pickLenses(true);
