@@ -854,14 +854,22 @@ function renderNotes() {
 function renderReview() {
   const pool = data.notes.filter(n => n.oneLine);
   if (!pool.length) { $('#app').innerHTML = '<div class="empty-state"><p><b>복습할 한 줄이 아직 없어요.</b></p><p>노트에 기억 한 줄을 만들면 여기에 하나씩 보여 드려요.</p></div>'; return; }
-  const score = n => (n.star ? 1e12 : 0) + (Date.now() - (n.reviewedAt || n.createdAt)) + Math.random() * 1e8;
-  const n = pool.slice().sort((a, b) => score(b) - score(a))[0];
+  // 한 바퀴씩: 중요 표시 먼저, 그다음 오래 안 본 순서로 모두 한 번씩 보여 주고 다시 시작한다.
+  let seen = data.settings.reviewRound || [];
+  let left = pool.filter(x => !seen.includes(x.id));
+  if (!left.length) { // 새 바퀴. 방금 본 것은 바로 다시 내지 않는다.
+    const last = seen[seen.length - 1];
+    left = pool.length > 1 ? pool.filter(x => x.id !== last) : pool;
+    seen = [];
+  }
+  const n = left.sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || (a.reviewedAt || a.createdAt) - (b.reviewedAt || b.createdAt))[0];
   $('#app').innerHTML = '<div class="review"><div class="sub">오늘의 복습</div><div class="oneline">' + esc(n.oneLine) + '</div>' +
     '<div class="row" style="justify-content:center;margin-bottom:12px">' + (n.lenses || []).map(l => '<span class="tag lens">' + esc(l) + '</span>').join('') + '</div>' +
     '<p class="hint">이 한 줄만 보고 노트 내용이 떠오르나요?</p>' +
     '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" id="rk">떠올랐어요</button><button class="btn" id="rn">다시 볼래요</button><button class="btn" id="ro">원문 보기</button></div></div>';
-  $('#rk').onclick = () => { n.reviewedAt = Date.now(); n.recalled = (n.recalled || 0) + 1; save(); toast('좋아요! 다음 한 줄이에요'); renderReview(); };
-  $('#rn').onclick = () => { n.reviewedAt = Date.now(); n.forgot = (n.forgot || 0) + 1; save(); toast('다음에 또 보여 드릴게요'); renderReview(); };
+  const done = () => { n.reviewedAt = Date.now(); data.settings.reviewRound = seen.concat(n.id); };
+  $('#rk').onclick = () => { done(); n.recalled = (n.recalled || 0) + 1; save(); toast('좋아요! 다음 한 줄이에요'); renderReview(); };
+  $('#rn').onclick = () => { done(); n.forgot = (n.forgot || 0) + 1; save(); toast('다음에 또 보여 드릴게요'); renderReview(); };
   $('#ro').onclick = () => openDetail(n.id);
 }
 
