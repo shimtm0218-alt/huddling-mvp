@@ -42,7 +42,7 @@ module.exports = async function handler(req, res) {
   if (origin && origin.replace(/^https?:\/\//, '') !== req.headers.host) return fail(res, 403, 'origin');
   // Vercel이 접속한 나라를 알려 준다. 값이 없으면(내 컴퓨터 시험 등) 막지 않는다.
   if (BLOCKED.has(String(req.headers['x-vercel-ip-country'] || '').toUpperCase())) return fail(res, 403, 'region');
-  const key = process.env.GEMINI_API_KEY;
+  const key = process.env.GEMINI_API_KEY || process.env.API; // 'API'는 처음에 저장한 이름
   if (!key) return fail(res, 503, 'no_key');
 
   const b = req.body && typeof req.body === 'object' ? req.body : null;
