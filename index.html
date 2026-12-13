@@ -416,11 +416,12 @@ html[data-theme="sun"] .btn.primary.small{padding:6px 14px;border-radius:12px}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span class="ripple"><i></i><i></i></span><span id="busy-t"></span></div>
 
+<script src="prompt.js"></script>
 <script>
 'use strict';
 /* ---------- 상수 ---------- */
 const LS_KEY = 'readnote.v1';
-const DOMAINS = ['일·커리어','리더십·조직','관계·소통','마음·감정','생각·논리','습관·성장','몸·건강','돈·경제','사회·역사','과학·기술','철학·인문','디자인·창작','가족·양육','문학'];
+const DOMAINS = OneLine.DOMAINS;
 const SUGGEST = ['요리','걷기·운동','여행','반려동물','꽃·식물','음악','영화·드라마','육아','직장 생활','공부','게임','사진'];
 
 /* 나 알아보기 검사: 쌍(형태/끝맺음/결)마다 3문항 → 동점이 나오지 않음 */
@@ -446,11 +447,7 @@ const TYPES = {
   'structure-action-story':   ['사례 설계자',     '틀과 사례를 묶어 실행 계획으로 만드는 타입'],
   'structure-action-emotion': ['따뜻한 실행가',   '틀로 정리하고 마음이 움직인 일을 실천하는 타입']
 };
-const LEN_LABEL = {
-  short: { text: '짧게 (30자 이내)', max: 30, prompt: '30자 이내 한 문장' },
-  mid:   { text: '보통 (50자 이내, 카드 3줄)', max: 50, prompt: '50자 이내 한 문장' },
-  long:  { text: '길게 (80자 이내)', max: 80, prompt: '80자 이내 한~두 문장' }
-};
+const LEN_LABEL = OneLine.LEN;
 const STYLE_LABEL = {
   shape:  { scene: '장면 비유 중심', auto: '어울릴 때만 비유', structure: '단계·틀로 정리' },
   ending: { question: '끝에 질문 한 줄', action: '끝에 해볼 행동 한 가지', none: '끝맺음 자유' },
@@ -473,7 +470,7 @@ function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classLis
 const defaultData = () => ({
   settings: {
     lenses: [], hiddenDomains: [], profile: null, theme: 'sun',
-    style: { shape: 'auto', ending: 'question', flavor: 'none', tone: '다', length: 'mid' }
+    style: { shape: 'auto', ending: 'question', flavor: 'none', tone: '다', length: 'short' }
   },
   notes: []
 });
@@ -486,7 +483,8 @@ function load() {
     if (!STYLE_LABEL.shape[st.shape]) st.shape = 'auto';
     if (!STYLE_LABEL.ending[st.ending]) st.ending = 'question';
     if (!STYLE_LABEL.flavor[st.flavor]) st.flavor = 'none';
-    if (!['short', 'mid', 'long'].includes(st.length)) st.length = 'mid';
+    if (st.length === 'long') st.length = 'mid';
+    if (!['short', 'mid'].includes(st.length)) st.length = 'short';
     return {
       settings: Object.assign({}, base.settings, d.settings || {}, { style: st, theme: (d.settings && d.settings.theme === 'classic') ? 'classic' : 'sun' }),
       notes: Array.isArray(d.notes) ? d.notes : []
@@ -532,58 +530,16 @@ function shrinkImage(file, max = 1280) {
 }
 
 /* ---------- 프롬프트 만들기 / 결과 읽기 ---------- */
-function buildPrompt(genre, source, text) {
-  const s = data.settings.style;
-  const lenses = data.settings.lenses.filter(l => l.include).map(l => l.name);
-  const domains = DOMAINS.filter(d => !data.settings.hiddenDomains.includes(d));
-  const shapeTxt = {
-    scene: '렌즈 하나로 만든 장면 비유를 넣어줘. 렌즈가 정말 안 어울리면 비유 없이 써줘.',
-    auto: '렌즈와 자연스럽게 어울릴 때만 장면 비유를 넣고, 억지스러우면 비유 없이 써줘.',
-    structure: '비유보다 단계나 틀(①②)로 핵심을 정리해줘. 렌즈는 필요할 때 한 번만 연결해줘.'
-  }[s.shape];
-  const endTxt = {
-    question: '마지막은 나에게 묻는 짧은 질문으로 끝내줘.',
-    action: '마지막은 이번 주에 해 볼 행동 한 가지로 끝내줘.',
-    none: '끝맺음은 자유롭게 해도 돼.'
-  }[s.ending];
-  const flavTxt = {
-    emotion: '핵심 감정 단어(예: 불안, 의욕, 조급함)를 한 번 포함해줘.',
-    story: '핵심을 보여 주는 사람이나 사례를 한 구절 넣어줘(노트에 있는 것만).',
-    none: '감정 단어는 억지로 넣지 마.'
-  }[s.flavor];
-  const lines = [
-    '너는 독서노트를 "기억 한 줄"로 바꿔 주는 도우미야.',
-    '아래 [독서노트]의 핵심을 [내 렌즈] 중 노트와 가장 잘 어울리는 1~2개로 연결해서, 기억하기 쉬운 한 줄을 써줘.',
-    '',
-    '[규칙]',
-    '- 노트에 없는 내용은 지어내지 마. 노트 내용에서 벗어나는 비유는 쓰지 마.',
-    '- 분량: ' + LEN_LABEL[s.length].prompt + '(공백 포함, 비유와 마지막 질문까지 전부 합쳐서). 이 글자 수를 절대 넘기지 마. 길어지면 비유를 줄이고 핵심만 남겨줘. 말투: ' + (s.tone === '다' ? '"~다" 체' : '"~요" 체') + '.',
-    '- ' + shapeTxt,
-    '- ' + endTxt,
-    '- ' + flavTxt,
-    genre === '문학' ? '- 문학 작품이므로 줄거리 요약이 아니라 장면과 내가 느낀 감정 중심으로 써줘.' : '- 비문학이므로 글쓴이의 주장이나 핵심 개념이 정확히 담기게 써줘.',
-    '',
-    '[내 렌즈] ' + (lenses.length ? lenses.join(', ') : '(아직 없음 — 비유 없이 써줘)'),
-    '[영역 후보] ' + domains.join(', '),
-    '[장르] ' + genre,
-    source ? '[출처] ' + source : '',
-    '',
-    '[독서노트]',
-    text.trim() || '(여기에 노트를 붙여넣으세요)',
-    '',
-    '[출력 형식] 아래 네 줄만, 이 형식 그대로 출력해줘.',
-    '한줄: (기억 한 줄)',
-    '영역: (영역 후보 중 1개)',
-    '렌즈: (사용한 렌즈, 쉼표로 구분)',
-    '키워드: (핵심 개념 2~4개, 쉼표로 구분)'
-  ];
-  return lines.join('\n');
+function promptInput(genre, source, text) {
+  return {
+    genre, source, text,
+    lenses: data.settings.lenses.filter(l => l.include).map(l => l.name),
+    domains: DOMAINS.filter(d => !data.settings.hiddenDomains.includes(d)),
+    style: data.settings.style
+  };
 }
-function parseResult(t) {
-  const pick = k => { const m = t.match(new RegExp('^\\s*' + k + '\\s*[:：]\\s*(.+)$', 'm')); return m ? m[1].trim() : ''; };
-  const list = v => v.split(/[,，、]/).map(x => x.trim()).filter(Boolean);
-  return { oneLine: pick('한줄') || pick('한 줄'), domain: pick('영역'), lenses: list(pick('렌즈')), keywords: list(pick('키워드')) };
-}
+const buildPrompt = (genre, source, text) => OneLine.build(promptInput(genre, source, text));
+const parseResult = OneLine.parse;
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; }
   catch (e) {
@@ -603,7 +559,45 @@ function setAI(patch) {
   aiState = Object.assign({}, aiState, patch);
   try { localStorage.setItem(AI_KEY, JSON.stringify(aiState)); } catch (e) {}
 }
-const aiReady = () => !!(aiState.key && aiState.model && aiState.consent);
+const FREE_KEY = 'readnote.free', FREE_LIMIT = 2;
+const freeHost = location.protocol.startsWith('http');
+function freeUsed() { try { return parseInt(localStorage.getItem(FREE_KEY), 10) || 0; } catch (e) { return 0; } }
+const freeLeft = () => Math.max(0, FREE_LIMIT - freeUsed());
+function countFree() { try { localStorage.setItem(FREE_KEY, String(freeUsed() + 1)); } catch (e) {} }
+const ownKey = () => !!(aiState.key && aiState.model);
+const aiReady = () => ownKey() || (freeHost && freeLeft() > 0);
+const freeNote = () => ownKey() || !freeHost ? '' : '무료 ' + freeLeft() + '번 남음';
+
+/* 편집 시트를 닫지 않고 그 위에 띄우는 확인 창 */
+function ask(html, okLabel, noLabel) {
+  $('#toast').classList.remove('show');
+  return new Promise(resolve => {
+    const el = document.createElement('div');
+    el.className = 'overlay show'; el.style.zIndex = 40;
+    el.innerHTML = '<div class="sheet" style="height:auto;max-height:90vh" role="dialog" aria-modal="true">' + html +
+      '<div class="row" style="margin-top:16px"><button class="btn primary" data-ok="1">' + okLabel + '</button><button class="btn" data-ok="">' + noLabel + '</button></div></div>';
+    el.onclick = e => { const b = e.target.closest('button[data-ok]'); if (!b) return; el.remove(); resolve(!!b.dataset.ok); };
+    document.body.appendChild(el);
+  });
+}
+async function ensureConsent() {
+  if (aiState.consent2) return true;
+  const ok = await ask('<h2>AI 한 줄을 만들기 전에 확인해 주세요</h2><ul style="padding-left:18px;line-height:1.7;word-break:keep-all">' +
+    '<li>노트 글이 Google Gemini로 전송돼요.' + (ownKey() ? '' : ' 무료 2번은 이 서비스의 서버를 거치며, 저장하지 않아요.') + '</li>' +
+    '<li>무료로 보낸 내용은 Google 제품 개선에 쓰이고, 사람이 볼 수 있어요.</li>' +
+    '<li><b>개인정보와 회사 기밀은 적지 마세요.</b></li>' +
+    '<li>18세 이상만 사용할 수 있어요. 유럽경제지역, 영국, 스위스에서는 사용할 수 없어요.</li></ul>', '동의하고 만들기', '동의 안 함');
+  if (ok) setAI({ consent2: true });
+  return ok;
+}
+async function canGenerate() {
+  if (!aiReady()) {
+    const go = await ask('<h2>' + (freeHost ? '무료 2번을 모두 썼어요' : 'AI가 연결되지 않았어요') + '</h2><p style="word-break:keep-all">계속 AI로 만들려면 내 Gemini 키를 넣어 주세요. 키가 없어도 노트 저장, 한 줄 직접 쓰기, 복습은 할 수 있어요.</p>', '내 키 넣기', '닫기');
+    if (go) { closeSheet(); tab = 'settings'; render(); window.scrollTo(0, 0); }
+    return false;
+  }
+  return ensureConsent();
+}
 function errMsg(e) {
   const s = e && e.status;
   if (s === 429) return '무료 사용량을 넘었어요. 잠시 뒤나 내일 다시 시도하거나, 프롬프트 복사 방식을 쓰세요.';
@@ -650,15 +644,21 @@ async function probeModel(name) {
     return { ok: false, status: r.status, msg };
   } catch (e) { return { ok: false, status: 0, msg: String((e && e.message) || e) }; }
 }
-async function generateOneLine(genre, source, text) {
-  const raw = await geminiGenerate(buildPrompt(genre, source, text));
-  const r = parseResult(raw);
-  if (!r.oneLine) {
-    const first = raw.split('\n').map(x => x.trim()).filter(Boolean)[0] || '';
-    if (first && first.length <= 200) r.oneLine = first.replace(/^한\s*줄\s*[:：]\s*/, '');
-    else throw new Error('결과 형식을 읽지 못했어요');
-  }
-  return r;
+const FREE_ERRORS = {
+  quota: '지금은 무료 사용량이 모두 찼어요. 잠시 뒤나 내일 다시 시도해 주세요. 무료 횟수는 줄지 않았어요.',
+  too_long: '무료로 만들기는 노트 글 2,000자까지예요.',
+  no_key: '무료 만들기가 아직 준비되지 않았어요. 내 키를 넣으면 쓸 수 있어요.',
+  region: '유럽경제지역, 영국, 스위스에서는 무료 만들기를 쓸 수 없어요. 노트 저장과 직접 쓰기는 그대로 돼요.'
+};
+async function freeGenerate(genre, source, text) {
+  const r = await fetch('/api/oneline', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(promptInput(genre, source, text)) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok || !j.oneLine) throw new Error(FREE_ERRORS[j.error] || '무료로 만들지 못했어요. 잠시 뒤 다시 시도해 주세요. 무료 횟수는 줄지 않았어요.');
+  countFree();
+  return j;
+}
+function generateOneLine(genre, source, text) {
+  return ownKey() ? OneLine.generate(buildPrompt(genre, source, text), geminiGenerate) : freeGenerate(genre, source, text);
 }
 async function autoOneLine(id) {
   const note = data.notes.find(x => x.id === id); if (!note) return;
@@ -669,7 +669,7 @@ async function autoOneLine(id) {
     if (DOMAINS.includes(r.domain)) note.domain = r.domain;
     if (r.lenses.length) note.lenses = r.lenses;
     if (r.keywords.length) note.keywords = r.keywords;
-    hideBusy(); save(); render(); toast('한 줄을 만들었어요');
+    hideBusy(); save(); render(); toast('한 줄을 만들었어요' + (freeNote() ? ' · ' + freeNote() : ''));
   } catch (e) {
     hideBusy(); note.aiError = errMsg(e); save(); render();
     toast('한 줄을 못 만들었어요: ' + note.aiError, 8000);
@@ -768,7 +768,7 @@ function renderNotes() {
     chip('비문학', filters.genre === '비문학', 'data-genre="비문학"') + chip('문학', filters.genre === '문학', 'data-genre="문학"') +
     chip('♥ 중요', filters.star, 'data-star="1"') + '<span class="sep"></span>' +
     visible.map(d => chip(iconHtml(d, 'xs') + esc(d), filters.domain === d, 'data-dom="' + esc(d) + '"')).join('');
-  let html = '<div class="privacy">' + (storageOK ? '🔒 노트와 설정은 이 브라우저 안에만 저장돼요. 서버로 보내지 않아요.' : '⚠️ 이 환경에서는 저장이 안 돼요(닫으면 사라져요). index.html을 크롬이나 사파리로 직접 열어 주세요.') + '</div>' +
+  let html = '<div class="privacy">' + (storageOK ? '🔒 노트는 이 브라우저에만 저장돼요. AI 한 줄을 만들 때만 노트 글이 전송돼요.' : '⚠️ 이 환경에서는 저장이 안 돼요(닫으면 사라져요). index.html을 크롬이나 사파리로 직접 열어 주세요.') + '</div>' +
     (data.settings.profile ? '' : quizCta()) +
     (data.notes.length ? '' : heroHtml()) + '<div class="searchpill">' + SEARCH_ICON + '<input id="fq" type="search" placeholder="노트, 키워드, 렌즈 검색" value="' + esc(filters.q) + '"></div>' +
     '<div class="catrow" id="catrow">' + cats + '</div>';
@@ -818,11 +818,12 @@ function renderSettings() {
   const opt = (map, cur) => Object.keys(map).map(k => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(map[k]) + '</option>').join('');
   const ai = getAI();
   const aiHtml = '<h3>AI로 한 줄 자동 만들기 (Google Gemini)</h3>' +
+    (freeHost ? '<div class="hint" style="margin-bottom:8px">처음 2번은 키 없이 만들 수 있어요(' + (ownKey() ? '지금은 내 키 사용 중' : '무료 ' + freeLeft() + '번 남음') + '). 계속 쓰려면 아래에 내 키를 넣어 주세요.</div>' : '') +
     '<div class="privacy">⚠️ 무료 사용량으로 쓰면 Google이 입력 내용을 서비스 개선에 쓰고 사람이 읽을 수도 있다고 안내해요(2026-03 약관 기준이니 직접 확인하세요). <b>개인적이거나 민감한 내용은 넣지 마세요.</b> 결제 계정이 연결된 프로젝트의 키는 유료로 취급되어 약관이 달라요. 키는 이 브라우저에만 저장되고 백업 파일에는 들어가지 않아요.</div>' +
     '<div class="row"><input type="password" id="ai-key" placeholder="Gemini API 키 붙여넣기" value="' + esc(ai.key || '') + '" autocomplete="off" style="flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px"><button class="btn" id="ai-check">연결 확인</button><button class="btn" id="ai-test">한 줄 시험</button><button class="btn" id="ai-find">되는 모델 찾기</button></div>' +
     '<div class="field" style="margin-top:10px"><label>모델 (연결 확인 후 고를 수 있어요)</label><select id="ai-model">' + (ai.model ? '<option value="' + esc(ai.model) + '" selected>' + esc(ai.model.replace('models/', '')) + '</option>' : '<option value="">(연결 확인을 먼저 눌러 주세요)</option>') + '</select></div>' +
-    '<div class="row"><label class="chip' + (ai.consent ? ' on' : '') + '" id="ai-consent">위 안내를 이해했어요</label><label class="chip' + (ai.auto !== false ? ' on' : '') + '" id="ai-auto">저장할 때 자동으로 만들기</label><button class="btn small danger" id="ai-clear">키 지우기</button></div>' +
-    '<div class="hint" id="ai-status">' + (aiReady() ? '✅ 연결 준비됨: ' + esc(ai.model.replace('models/', '')) + ' (이제 저장하면 자동으로 만들어요. 안 되면 "한 줄 시험"을 눌러 보세요)' : '⚠️ 아직 준비되지 않았어요. 빠진 것: ' + [!ai.key ? '키' : '', !ai.model ? '모델(연결 확인을 누르세요)' : '', !ai.consent ? '"위 안내를 이해했어요" 체크' : ''].filter(Boolean).join(', ')) + '</div>';
+    '<div class="row"><label class="chip' + (ai.consent2 ? ' on' : '') + '" id="ai-consent">위 안내를 이해했어요</label><label class="chip' + (ai.auto !== false ? ' on' : '') + '" id="ai-auto">저장할 때 자동으로 만들기</label><button class="btn small danger" id="ai-clear">키 지우기</button></div>' +
+    '<div class="hint" id="ai-status">' + (ownKey() && ai.consent2 ? '✅ 연결 준비됨: ' + esc(ai.model.replace('models/', '')) + ' (이제 저장하면 자동으로 만들어요. 안 되면 "한 줄 시험"을 눌러 보세요)' : '⚠️ 아직 준비되지 않았어요. 빠진 것: ' + [!ai.key ? '키' : '', !ai.model ? '모델(연결 확인을 누르세요)' : '', !ai.consent2 ? '"위 안내를 이해했어요" 체크' : ''].filter(Boolean).join(', ')) + '</div>';
   const typeInfo = pf && TYPES[pf.code];
   const profileHtml = pf && typeInfo
     ? '<div class="typecard"><div class="sub">내 기억 유형</div><div class="tname">' + esc(typeInfo[0]) + '</div><p>' + esc(typeInfo[1]) + '</p>' +
@@ -891,7 +892,7 @@ function renderSettings() {
   $('#ai-find').onclick = async () => {
     const a = getAI(), st = $('#ai-status');
     if (!a.key) { st.textContent = '❌ 먼저 키를 붙여넣어 주세요.'; return; }
-    if (!a.consent) { st.textContent = '❌ 먼저 "위 안내를 이해했어요"를 켜 주세요.'; return; }
+    if (!a.consent2) { st.textContent = '❌ 먼저 "위 안내를 이해했어요"를 켜 주세요.'; return; }
     st.textContent = '모델 목록을 불러오는 중…';
     let names = a.models;
     try { if (!names || !names.length) { names = (await listModels(a.key)).map(m => m.name); setAI({ models: names }); } }
@@ -913,7 +914,7 @@ function renderSettings() {
   $('#ai-test').onclick = async () => {
     const a = getAI();
     if (!a.key || !a.model) { $('#ai-status').textContent = '❌ 먼저 키를 붙여넣고 "연결 확인"으로 모델을 고르세요.'; return; }
-    if (!a.consent) { $('#ai-status').textContent = '❌ 먼저 "위 안내를 이해했어요"를 켜 주세요.'; return; }
+    if (!a.consent2) { $('#ai-status').textContent = '❌ 먼저 "위 안내를 이해했어요"를 켜 주세요.'; return; }
     $('#ai-status').textContent = '시험하는 중… (예시 문장 한 개만 보내요)';
     try {
       const r = await generateOneLine('비문학', '', '처음엔 기한 약속을 정하고 수시로 체크하다가 잘 돌아가면 강도와 주기를 낮춘다.');
@@ -921,7 +922,7 @@ function renderSettings() {
     } catch (e) { $('#ai-status').textContent = '❌ 실패: ' + errMsg(e); }
   };
   $('#ai-model').onchange = e => setAI({ model: e.target.value });
-  $('#ai-consent').onclick = () => { setAI({ consent: !getAI().consent }); renderSettings(); };
+  $('#ai-consent').onclick = () => { setAI({ consent2: !getAI().consent2 }); renderSettings(); };
   $('#ai-auto').onclick = () => { setAI({ auto: getAI().auto === false }); renderSettings(); };
   $('#ai-clear').onclick = () => { if (!confirm('저장된 키를 지울까요?')) return; aiState = {}; try { localStorage.removeItem(AI_KEY); } catch (e) {} renderSettings(); };
   $('#exp').onclick = () => {
@@ -1034,18 +1035,18 @@ async function openDetail(id) {
     (n.hasImage ? '<div id="imgbox"><span class="hint">사진 불러오는 중…</span></div>' : '') +
     '<div class="sub">제목 (기억 한 줄)</div>' +
     '<div id="d-titlerow" class="row" style="align-items:flex-start;margin:4px 0 10px"><h2 id="d-title" style="flex:1 1 100%;margin:0;min-width:0">' + (n.oneLine ? esc(n.oneLine) : '<span class="hint">아직 제목이 없어요</span>') + '</h2><button class="btn small" id="d-title-edit">✏️ 제목 수정</button></div>' +
-    (!n.oneLine && aiReady() ? '<div class="row" style="margin-bottom:8px"><button class="btn primary small" id="d-ai">✨ AI로 한 줄 만들기</button></div>' : '') +
+    (!n.oneLine && (n.text || '').trim() ? '<div class="row" style="margin-bottom:8px"><button class="btn primary small" id="d-ai">✨ AI로 한 줄 만들기</button><span class="hint">' + freeNote() + '</span></div>' : '') +
     (!n.oneLine && n.aiError ? '<div class="hint" style="margin-bottom:8px">⚠️ 지난 시도 실패: ' + esc(n.aiError) + '</div>' : '') +
     '<div class="row" style="margin-bottom:6px">' + tags + '</div>' +
     ((n.keywords || []).length ? '<div class="hint">키워드: ' + (n.keywords || []).map(esc).join(', ') + '</div>' : '') +
     '<h3>내가 쓴 글</h3><div class="detail-text">' + (n.text ? esc(n.text) : '<span class="hint">(글 없이 사진만 저장했어요)</span>') + '</div>');
   $('#d-close').onclick = closeSheet;
-  const dai = $('#d-ai'); if (dai) dai.onclick = () => { closeSheet(); autoOneLine(id); };
+  const dai = $('#d-ai'); if (dai) dai.onclick = async () => { if (!(await canGenerate())) return; closeSheet(); autoOneLine(id); };
   $('#d-star').onclick = () => { n.star = !n.star; save(); closeSheet(); render(); };
   $('#d-edit').onclick = () => openEditor(id);
   $('#d-del').onclick = async () => { if (!confirm('이 노트를 삭제할까요?')) return; try { await delImg(id); } catch (e) {} data.notes = data.notes.filter(x => x.id !== id); save(); closeSheet(); render(); toast('삭제했어요'); };
   $('#d-title-edit').onclick = () => {
-    $('#d-titlerow').innerHTML = '<textarea id="d-title-in" style="width:100%;min-height:76px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:16px;font-weight:600">' + esc(n.oneLine || '') + '</textarea>' +
+    $('#d-titlerow').innerHTML = '<textarea id="d-title-in" maxlength="50" style="width:100%;min-height:76px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:16px;font-weight:600">' + esc(n.oneLine || '') + '</textarea>' +
       '<div class="row"><button class="btn primary small" id="d-title-save">저장</button><button class="btn small" id="d-title-cancel">취소</button></div>';
     $('#d-title-in').focus();
     $('#d-title-save').onclick = () => { n.oneLine = $('#d-title-in').value.trim(); save(); render(); openDetail(id); toast('제목을 고쳤어요'); };
@@ -1077,11 +1078,11 @@ function openEditor(id) {
     '<div class="field"><label>노트 — 그냥 쓰세요 (옮겨 적은 글, 내 생각, 메모 모두 OK)</label><textarea id="e-text">' + esc(n.text) + '</textarea></div>' +
     '<div class="field"><label>사진 첨부 (선택, 이 브라우저에만 저장)</label><input type="file" id="e-img" accept="image/*"><div class="hint" id="e-imginfo">' + (n.hasImage ? '첨부된 사진이 있어요. 새로 고르면 바뀌어요.' : '') + '</div></div>' +
     '<div class="box"><b>기억 한 줄 만들기</b><div class="hint">① 아래 버튼으로 프롬프트를 복사 → ② 쓰는 챗봇에 붙여넣기 → ③ 나온 네 줄(한줄/영역/렌즈/키워드)을 아래 칸에 붙여넣고 "채우기"</div>' +
-    '<div class="row" style="margin:8px 0">' + (aiReady() ? '<button class="btn" id="e-ai">✨ AI로 한 줄 만들기</button>' : '') + '<button class="btn" id="e-copy">프롬프트 복사</button></div>' +
-    (aiReady() ? '' : '<div class="hint">AI 자동 만들기는 [내 설정]에서 연결할 수 있어요.</div>') +
+    '<div class="row" style="margin:8px 0">' + '<button class="btn" id="e-ai">✨ AI로 한 줄 만들기</button><button class="btn" id="e-copy">프롬프트 복사</button></div>' +
+    '<div class="hint" id="e-free">' + freeNote() + '</div>' +
     '<textarea id="e-paste" class="short" style="width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px" placeholder="챗봇 결과를 여기에 붙여넣기"></textarea>' +
     '<div class="row" style="margin-top:8px"><button class="btn" id="e-fill">채우기</button></div></div>' +
-    '<div class="field"><label>기억 한 줄 (직접 써도 돼요) <span id="e-cnt" class="hint"></span></label><textarea id="e-one" class="short">' + esc(n.oneLine) + '</textarea></div>' +
+    '<div class="field"><label>기억 한 줄 (직접 써도 돼요) <span id="e-cnt" class="hint"></span></label><textarea id="e-one" class="short" maxlength="50">' + esc(n.oneLine) + '</textarea></div>' +
     '<div class="field"><label>영역</label><select id="e-dom">' + domOpts + '</select></div>' +
     '<div class="field"><label>연결한 렌즈</label><div class="chips" id="e-lens">' + (allLens.length ? allLens.map(x => '<span class="chip' + (n.lenses.includes(x) ? ' on' : '') + '" data-l="' + esc(x) + '">' + esc(x) + '</span>').join('') : '<span class="hint">설정에서 렌즈를 추가하면 여기서 고를 수 있어요.</span>') + '</div></div>' +
     '<div class="field"><label>키워드 (쉼표로 구분)</label><input type="text" id="e-kw" value="' + esc(n.keywords.join(', ')) + '"></div>' +
@@ -1096,8 +1097,8 @@ function openEditor(id) {
     catch (err) { toast(err.message); }
   };
   const updCnt = () => {
-    const l = $('#e-one').value.length, max = (LEN_LABEL[data.settings.style.length] || LEN_LABEL.mid).max;
-    $('#e-cnt').textContent = l ? l + '자 (권장 ' + max + '자 이내)' + (l > max ? ' · 길어서 카드에서 잘릴 수 있어요' : '') : '';
+    const l = $('#e-one').value.length, max = OneLine.MAX_CHARS;
+    $('#e-cnt').textContent = l ? l + '자 (추천 30자, 최대 ' + max + '자)' + (l > max ? ' · 50자 이내로 줄여 주세요' : '') : '';
     $('#e-cnt').style.color = l > max ? 'var(--danger)' : '';
   };
   $('#e-one').oninput = updCnt; updCnt();
@@ -1114,8 +1115,9 @@ function openEditor(id) {
   if (eai) eai.onclick = async () => {
     readForm();
     if (!n.text.trim()) { toast('먼저 노트를 써 주세요'); return; }
+    if (!(await canGenerate())) return;
     eai.disabled = true; eai.textContent = '만드는 중…'; showBusy('한 줄 만드는 중…');
-    try { fillFromResult(await generateOneLine(n.genre, n.source, n.text)); toast('한 줄을 만들었어요. 확인하고 저장하세요'); }
+    try { fillFromResult(await generateOneLine(n.genre, n.source, n.text)); toast('한 줄을 만들었어요. 확인하고 저장하세요'); $('#e-free').textContent = freeNote(); }
     catch (e) { toast(errMsg(e)); }
     hideBusy(); eai.disabled = false; eai.textContent = '✨ AI로 한 줄 만들기';
   };
@@ -1143,11 +1145,11 @@ function openEditor(id) {
     try { if (newImg) { await putImg(n.id, newImg); try { await putImg(n.id + '-t', await shrinkImage(newImg, 520)); } catch (e2) {} thumbCache.delete(n.id); n.hasImage = true; } } catch (e) { toast('사진을 저장하지 못했어요'); return; }
     if (ex) Object.assign(ex, n); else data.notes.push(n);
     save(); closeSheet(); render(); toast('저장했어요');
-    if (aiReady() && getAI().auto !== false && !n.oneLine && n.text.trim()) autoOneLine(n.id);
-    else if (!n.oneLine && n.text.trim()) {
-      const why = !aiReady() ? 'AI가 연결되지 않았어요(내 설정 → AI로 한 줄 자동 만들기)' : '"저장할 때 자동으로 만들기"가 꺼져 있어요';
-      toast('한 줄은 비어 있어요. ' + why + '. 노트를 열어 "프롬프트 복사"나 AI 버튼으로 만들 수 있어요.', 8000);
-    }
+    if (n.oneLine) return;
+    if (!n.text.trim()) { toast('저장했어요. 글을 함께 적으면 AI가 한 줄을 만들어 드려요', 6000); return; }
+    if (getAI().auto === false) return;
+    if (await canGenerate()) autoOneLine(n.id);
+    else toast('노트는 저장했어요. 한 줄은 직접 쓰거나 나중에 만들 수 있어요', 6000);
   };
 }
 

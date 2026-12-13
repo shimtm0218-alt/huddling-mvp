@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """개발용 미리보기 서버.
 
-- index.html 하나만 내보낸다. .env 같은 다른 파일은 어떤 주소로도 내보내지 않는다.
+- index.html과 prompt.js만 내보낸다. .env 같은 다른 파일은 어떤 주소로도 내보내지 않는다.
 - 127.0.0.1(이 컴퓨터 안)에서만 열린다. 같은 와이파이의 다른 기기에서는 접속할 수 없다.
 """
 import http.server
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ALLOW = {"/": "index.html", "/index.html": "index.html"}
+ALLOW = {"/": "index.html", "/index.html": "index.html", "/prompt.js": "prompt.js"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -20,7 +20,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         with open(os.path.join(ROOT, name), "rb") as f:
             body = f.read()
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        kind = "text/javascript" if name.endswith(".js") else "text/html"
+        self.send_header("Content-Type", kind + "; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
