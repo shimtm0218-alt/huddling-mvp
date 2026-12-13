@@ -584,13 +584,13 @@ function ask(html, okLabel, noLabel) {
     document.body.appendChild(el);
   });
 }
-async function ensureConsent() {
+async function ensureConsent(okLabel = '동의하고 만들기') {
   if (aiState.consent3) return true;
   const ok = await ask('<h2>AI 한 줄을 만들기 전에 확인해 주세요</h2><ul style="padding-left:18px;line-height:1.7;word-break:keep-all">' +
     '<li>노트의 글과 사진이 Google Gemini로 전송돼요.' + (ownKey() ? '' : ' 무료 2번은 이 서비스의 서버를 거치며, 저장하지 않아요.') + '</li>' +
     '<li>무료로 보낸 내용은 Google 제품 개선에 쓰이고, 사람이 볼 수 있어요.</li>' +
     '<li><b>개인정보와 회사 기밀은 적거나 찍지 마세요.</b></li>' +
-    '<li>18세 이상만 사용할 수 있어요. 유럽경제지역, 영국, 스위스에서는 사용할 수 없어요.</li></ul>', '동의하고 만들기', '동의 안 함');
+    '<li>18세 이상만 사용할 수 있어요. 유럽경제지역, 영국, 스위스에서는 사용할 수 없어요.</li></ul>', okLabel, '동의 안 함');
   if (ok) setAI({ consent3: true });
   return ok;
 }
@@ -975,7 +975,8 @@ function renderSettings() {
     } catch (e) { $('#ai-status').textContent = '❌ 실패: ' + errMsg(e); }
   };
   $('#ai-model').onchange = e => setAI({ model: e.target.value });
-  $('#ai-consent').onclick = () => { setAI({ consent3: !getAI().consent3 }); renderSettings(); };
+  // 켤 때는 첫 AI 만들기와 같은 동의 창을 거친다.
+  $('#ai-consent').onclick = async () => { if (getAI().consent3) setAI({ consent3: false }); else await ensureConsent('동의'); renderSettings(); };
   $('#ai-auto').onclick = () => { setAI({ auto: getAI().auto === false }); renderSettings(); };
   $('#ai-clear').onclick = () => { if (!confirm('저장된 키를 지울까요?')) return; aiState = {}; try { localStorage.removeItem(AI_KEY); } catch (e) {} renderSettings(); };
   $('#exp').onclick = () => {
