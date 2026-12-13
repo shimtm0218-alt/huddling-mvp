@@ -590,12 +590,53 @@ async function ensureConsent() {
   if (ok) setAI({ consent2: true });
   return ok;
 }
+/* ----- 관심사 고르기 (첫 화면 온보딩, 건너뛰면 첫 AI 만들기 때 한 번 더) ----- */
+function pickLenses(first) {
+  return new Promise(resolve => {
+    const picked = new Set();
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
+    const el = document.createElement('div');
+    el.className = 'overlay show'; el.style.zIndex = 30;
+    el.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' +
+      (first ? '<p class="sub">책에서 남긴 부분을 내 관심사에 맞춘 기억 한 줄로 바꿔 드려요.</p>' : '') +
+      '<h2>' + (first ? '어떤 것에 연결해서 기억하고 싶나요?' : '관심사를 고르면 내 방식으로 만들어 드려요') + '</h2>' +
+      '<p class="hint" style="margin-bottom:12px">하나만 골라도 돼요. 나중에 설정에서 바꿀 수 있어요.</p>' +
+      LENS_GROUPS.map(g => '<div class="field"><label>' + esc(g.title.replace(' (여러 개 가능)', '')) + '</label><div class="chips">' +
+        g.items.map(x => '<span class="chip" role="button" tabindex="0" data-pick="' + esc(x) + '">' + esc(x) + '</span>').join('') + '</div></div>').join('') +
+      '<div class="field"><label>하는 일 (선택)</label><input type="text" id="ob-job" maxlength="30" placeholder="예: 디자이너, 교사, 개발자"></div>' +
+      (first ? '<p class="hint">🔒 노트는 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라져요.</p>' : '') +
+      (first && isIOS ? '<p class="hint">아이폰은 Safari의 공유 버튼 → "홈 화면에 추가"를 먼저 하고, 추가한 아이콘에서 시작해 주세요.</p>' : '') +
+      '<div class="row" style="position:sticky;bottom:-44px;background:var(--bg);padding:12px 0"><button class="btn primary" id="ob-ok" disabled>' + (first ? '시작하기' : '이걸로 만들기') + '</button><button class="btn" id="ob-skip">' + (first ? '나중에 할게요' : '그냥 만들기') + '</button></div></div>';
+    document.body.appendChild(el);
+    const ok = el.querySelector('#ob-ok'), job = el.querySelector('#ob-job');
+    const sync = () => { ok.disabled = !picked.size && !job.value.trim(); ok.style.opacity = ok.disabled ? .45 : 1; };
+    sync();
+    job.oninput = sync;
+    el.querySelectorAll('[data-pick]').forEach(c => {
+      c.onclick = () => { const v = c.dataset.pick; picked.has(v) ? picked.delete(v) : picked.add(v); c.classList.toggle('on'); sync(); };
+      c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } };
+    });
+    const done = saved => { el.remove(); resolve(saved); };
+    ok.onclick = () => {
+      Array.from(picked).concat(job.value.trim() || []).forEach(n => { if (!data.settings.lenses.some(l => l.name === n)) data.settings.lenses.push({ id: uid(), name: n, include: true }); });
+      data.settings.onboarded = 'done'; save(); done(true); render();
+    };
+    el.querySelector('#ob-skip').onclick = () => { if (first) data.settings.onboarded = 'skipped'; save(); done(false); };
+  });
+}
+async function askLensAgain() {
+  if (data.settings.lenses.length || data.settings.lensAskedAgain) return;
+  data.settings.lensAskedAgain = true; save();
+  await pickLenses(false);
+}
+
 async function canGenerate() {
   if (!aiReady()) {
     const go = await ask('<h2>' + (freeHost ? '무료 2번을 모두 썼어요' : 'AI가 연결되지 않았어요') + '</h2><p style="word-break:keep-all">계속 AI로 만들려면 내 Gemini 키를 넣어 주세요. 키가 없어도 노트 저장, 한 줄 직접 쓰기, 복습은 할 수 있어요.</p>', '내 키 넣기', '닫기');
     if (go) { closeSheet(); tab = 'settings'; render(); window.scrollTo(0, 0); }
     return false;
   }
+  await askLensAgain();
   return ensureConsent();
 }
 function errMsg(e) {
@@ -769,7 +810,6 @@ function renderNotes() {
     chip('♥ 중요', filters.star, 'data-star="1"') + '<span class="sep"></span>' +
     visible.map(d => chip(iconHtml(d, 'xs') + esc(d), filters.domain === d, 'data-dom="' + esc(d) + '"')).join('');
   let html = '<div class="privacy">' + (storageOK ? '🔒 노트는 이 브라우저에만 저장돼요. AI 한 줄을 만들 때만 노트 글이 전송돼요.' : '⚠️ 이 환경에서는 저장이 안 돼요(닫으면 사라져요). index.html을 크롬이나 사파리로 직접 열어 주세요.') + '</div>' +
-    (data.settings.profile ? '' : quizCta()) +
     (data.notes.length ? '' : heroHtml()) + '<div class="searchpill">' + SEARCH_ICON + '<input id="fq" type="search" placeholder="노트, 키워드, 렌즈 검색" value="' + esc(filters.q) + '"></div>' +
     '<div class="catrow" id="catrow">' + cats + '</div>';
   if (!data.notes.length) {
@@ -1168,6 +1208,7 @@ window.addEventListener('scroll', () => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !quiz) closeSheet(); });
 applyTheme();
 render();
+if (!data.settings.onboarded && !data.settings.lenses.length && !data.notes.length) pickLenses(true);
 </script>
 </body>
 </html>
