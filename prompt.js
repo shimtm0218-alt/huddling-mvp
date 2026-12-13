@@ -73,7 +73,14 @@
     return { oneLine: pick('한줄') || pick('한 줄'), domain: pick('영역'), lenses: list(pick('렌즈')), keywords: list(pick('키워드')) };
   }
 
-  const clamp = s => s.length > MAX_CHARS ? s.slice(0, MAX_CHARS - 1).trim() + '…' : s;
+  // 50자를 넘으면 앞에서부터 온전한 문장만 남긴다. 첫 문장부터 넘칠 때만 "…"로 자른다.
+  function clamp(s) {
+    if (s.length <= MAX_CHARS) return s;
+    const ends = /[.?!。？！]+(?=\s|$)/g;
+    let cut = 0, m;
+    while ((m = ends.exec(s)) && m.index + m[0].length <= MAX_CHARS) cut = m.index + m[0].length;
+    return cut ? s.slice(0, cut) : s.slice(0, MAX_CHARS - 1).trim() + '…';
+  }
 
   // ask(prompt)로 한 줄을 만든다. 형식이 틀리거나 50자를 넘으면 한 번 더 시도한다.
   async function generate(prompt, ask) {
