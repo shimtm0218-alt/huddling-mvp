@@ -1103,7 +1103,11 @@ async function openDetail(id) {
     $('#d-titlerow').innerHTML = '<textarea id="d-title-in" maxlength="50" style="width:100%;min-height:76px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:16px;font-weight:600">' + esc(n.oneLine || '') + '</textarea>' +
       '<div class="row"><button class="btn primary small" id="d-title-save">저장</button><button class="btn small" id="d-title-cancel">취소</button></div>';
     $('#d-title-in').focus();
-    $('#d-title-save').onclick = () => { n.oneLine = $('#d-title-in').value.trim(); save(); render(); openDetail(id); toast('제목을 고쳤어요'); };
+    $('#d-title-save').onclick = () => {
+      const before = n.oneLine; n.oneLine = $('#d-title-in').value.trim();
+      if (!save()) { n.oneLine = before; return; } // 저장에 실패하면 쓰던 문장을 그대로 둔다.
+      render(); openDetail(id); toast('제목을 고쳤어요');
+    };
     $('#d-title-cancel').onclick = () => openDetail(id);
   };
   if (n.hasImage) {
