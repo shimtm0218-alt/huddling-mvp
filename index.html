@@ -86,7 +86,7 @@ h3{font-size:16px;margin:26px 0 10px}
 @media (min-width:620px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:980px){.grid{grid-template-columns:repeat(3,1fr)}}
 .card{cursor:pointer}
-.media{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:var(--surface)}
+.media{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
 .media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
 .card:hover .media img{transform:scale(1.03)}
 .media.typo{display:flex;align-items:center;padding:22px 24px}
@@ -140,8 +140,14 @@ details.more[open]>summary{margin-bottom:8px}
 @media (min-width:640px){.savebar{bottom:-34px;margin:8px -28px -34px;padding:12px 28px 20px}}
 
 /* 복습, 설정, 검사 */
-.review{text-align:center;padding:34px 18px;max-width:640px;margin:0 auto;background:var(--surface);border-radius:24px}
-.review .oneline{font-size:22px;margin:20px 0;line-height:1.5}
+.review{text-align:center;padding:26px 22px 22px;max-width:640px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:24px;min-height:430px;display:flex;flex-direction:column}
+.review .mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:12px 0}
+.review .oneline{font-size:24px;margin:0;line-height:1.5}
+.review .mid .hint,.review .mid .row{margin:0}
+.review .actions{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.review .actions .btn{width:100%}
+.review .actions .sec{display:flex;gap:8px}
+.review .actions .sec .btn{flex:1}
 .cta{background:var(--surface);border-radius:20px;padding:18px;margin-bottom:16px}
 .cta b{font-size:16px}
 .cta p{margin:6px 0 12px;font-size:13px;color:var(--muted)}
@@ -212,9 +218,8 @@ html[data-theme="sun"] .sheet h2{font-family:inherit;font-weight:700;letter-spac
 html[data-theme="sun"] .cbody .oneline{font-size:16px;line-height:1.45;font-weight:700}
 html[data-theme="sun"] .media.typo .oneline{font-size:18px;line-height:1.5;font-weight:700}
 html[data-theme="sun"] .sheet h2{font-size:24px;font-weight:800;letter-spacing:-.04em}
-html[data-theme="sun"] .review .oneline{font-size:22px;line-height:1.5}
+html[data-theme="sun"] .review .oneline{font-size:24px;line-height:1.5}
 /* 면 */
-html[data-theme="sun"] .review,
 html[data-theme="sun"] .cta,
 html[data-theme="sun"] .typecard,
 html[data-theme="sun"] .box,
@@ -382,6 +387,18 @@ html[data-theme="sun"] .btn.primary.small{padding:6px 14px;border-radius:12px}
 .fabnew{width:56px;height:56px}
 .fabnew svg{width:24px;height:24px}
 @media (max-width:767px){main{padding-bottom:96px}.toast,.busy{bottom:calc(84px + env(safe-area-inset-bottom))}}
+/* 복습 카드: PC(768px 이상)는 흰 패널 안이라 예전 모양(면 바탕, 버튼 한 줄)을 쓴다 */
+@media (min-width:768px){
+  .review,html[data-theme="sun"] .review{background:var(--surface);border:0;box-shadow:none;min-height:0;padding:34px 18px}
+  .review .mid{flex:none;gap:0;padding:0}
+  .review .mid .oneline{margin:20px 0}
+  .review .mid .row{margin-bottom:12px}
+  .review .oneline,html[data-theme="sun"] .review .oneline{font-size:22px}
+  .review .actions{flex-direction:row;justify-content:center;margin-top:12px}
+  .review .actions .btn{width:auto}
+  .review .actions .sec{display:contents}
+  .review .actions .sec .btn{flex:none}
+}
 </style>
 </head>
 <body>
@@ -868,10 +885,11 @@ function renderReview() {
     seen = [];
   }
   const n = left.sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || (a.reviewedAt || a.createdAt) - (b.reviewedAt || b.createdAt))[0];
-  $('#app').innerHTML = '<div class="review"><div class="sub">오늘의 복습</div><div class="oneline">' + esc(n.oneLine) + '</div>' +
-    '<div class="row" style="justify-content:center;margin-bottom:12px">' + (n.lenses || []).map(l => '<span class="tag lens">' + esc(l) + '</span>').join('') + '</div>' +
-    '<p class="hint">이 한 줄만 보고 노트 내용이 떠오르나요?</p>' +
-    '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" id="rk">떠올랐어요</button><button class="btn" id="rn">다시 볼래요</button><button class="btn" id="ro">원문 보기</button></div></div>';
+  $('#app').innerHTML = '<div class="review"><div class="sub">오늘의 복습 · ' + (seen.length + 1) + '/' + pool.length + '</div>' +
+    '<div class="mid"><div class="oneline">' + esc(n.oneLine) + '</div>' +
+    ((n.lenses || []).length ? '<div class="row" style="justify-content:center">' + n.lenses.map(l => '<span class="tag lens">' + esc(l) + '</span>').join('') + '</div>' : '') +
+    '<p class="hint">이 한 줄만 보고 노트 내용이 떠오르나요?</p></div>' +
+    '<div class="actions"><button class="btn primary" id="rk">떠올랐어요</button><div class="sec"><button class="btn" id="rn">다시 볼래요</button><button class="btn" id="ro">원문 보기</button></div></div></div>';
   const done = () => { n.reviewedAt = Date.now(); data.settings.reviewRound = seen.concat(n.id); };
   $('#rk').onclick = () => { done(); n.recalled = (n.recalled || 0) + 1; save(); toast('좋아요! 다음 한 줄이에요'); renderReview(); };
   $('#rn').onclick = () => { done(); n.forgot = (n.forgot || 0) + 1; save(); toast('다음에 또 보여 드릴게요'); renderReview(); };
