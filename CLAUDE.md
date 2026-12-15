@@ -21,7 +21,10 @@
 
 ## 구조
 
-- `index.html` 화면 전체 (단일 파일)
+- `index.html` 랜딩 (`/`). 처음 오는 사람용이고, 이미 쓰던 사람은 `/app`으로 넘어간다
+- `app.html` 앱 화면 전체 (`/app`, 단일 파일)
+- `vercel.json` `/app` 같은 주소에서 `.html`을 빼 주는 설정
+- `assets/og.png` 링크 미리보기 이미지
 - `prompt.js` 기억 한 줄 프롬프트와 결과 해석 (화면과 서버가 함께 씀)
 - `api/oneline.js` Vercel 서버 함수. AI 키를 숨기고 대신 호출한다
 - 노트는 각자의 브라우저에만 저장한다. 로그인과 DB는 없다(D2, D3)

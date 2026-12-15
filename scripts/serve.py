@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """개발용 미리보기 서버.
 
-- index.html과 prompt.js만 내보낸다. .env 같은 다른 파일은 어떤 주소로도 내보내지 않는다.
+- index.html(랜딩), app.html(앱), prompt.js만 내보낸다. .env 같은 다른 파일은 어떤 주소로도 내보내지 않는다.
 - 127.0.0.1(이 컴퓨터 안)에서만 열린다. 같은 와이파이의 다른 기기에서는 접속할 수 없다.
 """
 import http.server
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ALLOW = {"/": "index.html", "/index.html": "index.html", "/prompt.js": "prompt.js"}
+ALLOW = {"/": "index.html", "/index.html": "index.html", "/app": "app.html", "/app.html": "app.html", "/prompt.js": "prompt.js"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
