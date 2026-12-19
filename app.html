@@ -190,8 +190,10 @@ details.more[open]>summary{margin-bottom:8px}
 .ic.sm{width:26px;height:26px}.ic.sm svg{width:16px;height:16px}
 .ic.md{width:34px;height:34px;box-shadow:0 1px 4px rgba(0,0,0,.12)}.ic.md svg{width:19px;height:19px}
 .media .ic.md{position:absolute;top:12px;left:12px;z-index:2}
-.busy{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 18px 10px 12px;border-radius:999px;font-size:13px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,transform .25s,visibility 0s .25s;z-index:60}
-.busy.show{opacity:.96;transform:translateX(-50%);visibility:visible;transition-delay:0s}
+.busy{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);display:flex;align-items:center;gap:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:12px 22px 12px 14px;border-radius:999px;font-size:15px;font-weight:700;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,transform .25s,visibility 0s .25s;z-index:60}
+.busy.show{opacity:1;transform:translateX(-50%);visibility:visible;transition-delay:0s}
+.busy::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:40%;background:var(--accent);border-radius:3px;animation:busybar 1.4s ease-in-out infinite}
+@keyframes busybar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 .ripple{position:relative;width:26px;height:26px;display:inline-block}
 .ripple i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:rip 1.8s ease-out infinite}
 .ripple i:nth-child(2){animation-delay:.9s}
@@ -206,6 +208,7 @@ details.more[open]>summary{margin-bottom:8px}
 }
 @media (prefers-reduced-motion:reduce){
   .ripple i{animation:none;opacity:.5}
+  .busy::after{animation:none;width:100%;opacity:.35}
 }
 
 /* ===== 아침 햇살 테마 (흰 캔버스 + 하늘빛·장밋빛 번짐 + 굵은 고딕 제목, 갈색 없음) ===== */
