@@ -608,14 +608,21 @@ function setAI(patch) {
   aiState = Object.assign({}, aiState, patch);
   try { localStorage.setItem(AI_KEY, JSON.stringify(aiState)); } catch (e) {}
 }
-const FREE_KEY = 'readnote.free', FREE_LIMIT = 2;
+// 무료는 하루 4번이다. 횟수는 이 브라우저의 오늘 날짜와 함께 저장하고, 날짜가 바뀌면 다시 4번이 된다(D1, D4).
+const FREE_KEY = 'readnote.free', FREE_LIMIT = 4;
 const freeHost = location.protocol.startsWith('http');
-function freeUsed() { try { return parseInt(localStorage.getItem(FREE_KEY), 10) || 0; } catch (e) { return 0; } }
+const freeDay = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function freeUsed() {
+  try {
+    const o = JSON.parse(localStorage.getItem(FREE_KEY) || 'null');
+    return o && typeof o === 'object' && o.day === freeDay() ? (parseInt(o.n, 10) || 0) : 0; // 날짜가 다르거나 옛 형식(숫자)이면 0
+  } catch (e) { return 0; }
+}
 const freeLeft = () => Math.max(0, FREE_LIMIT - freeUsed());
-function countFree() { try { localStorage.setItem(FREE_KEY, String(freeUsed() + 1)); } catch (e) {} }
+function countFree() { try { localStorage.setItem(FREE_KEY, JSON.stringify({ day: freeDay(), n: freeUsed() + 1 })); } catch (e) {} }
 const ownKey = () => !!(aiState.key && aiState.model);
 const aiReady = () => ownKey() || (freeHost && freeLeft() > 0);
-const freeNote = () => ownKey() || !freeHost ? '' : '무료 ' + freeLeft() + '번 남음';
+const freeNote = () => ownKey() || !freeHost ? '' : '오늘 무료 ' + freeLeft() + '번 남음';
 
 /* 편집 시트를 닫지 않고 그 위에 띄우는 확인 창 */
 function ask(html, okLabel, noLabel) {
@@ -632,7 +639,7 @@ function ask(html, okLabel, noLabel) {
 async function ensureConsent(okLabel = '동의하고 만들기') {
   if (aiState.consent3) return true;
   const ok = await ask('<h2>AI 한 줄을 만들기 전에 확인해 주세요</h2><ul style="padding-left:18px;line-height:1.7;word-break:keep-all">' +
-    '<li>노트의 글과 사진이 Google Gemini로 전송돼요.' + (ownKey() ? '' : ' 무료 2번은 이 서비스의 서버를 거치며, 저장하지 않아요.') + '</li>' +
+    '<li>노트의 글과 사진이 Google Gemini로 전송돼요.' + (ownKey() ? '' : ' 무료로 만들 때는 이 서비스의 서버를 거치며, 저장하지 않아요.') + '</li>' +
     '<li>무료로 보낸 내용은 Google 제품 개선에 쓰이고, 사람이 볼 수 있어요.</li>' +
     '<li><b>개인정보와 회사 기밀은 적거나 찍지 마세요.</b></li>' +
     '<li>18세 이상만 사용할 수 있어요. 유럽경제지역, 영국, 스위스에서는 사용할 수 없어요.</li></ul>', okLabel, '동의 안 함');
@@ -681,7 +688,7 @@ async function askLensAgain() {
 
 async function canGenerate() {
   if (!aiReady()) {
-    const go = await ask('<h2>' + (freeHost ? '무료 2번을 모두 썼어요' : 'AI가 연결되지 않았어요') + '</h2><p style="word-break:keep-all">계속 AI로 만들려면 내 Gemini 키를 넣어 주세요. 키가 없어도 노트 저장, 한 줄 직접 쓰기, 복습은 할 수 있어요.</p>', '내 키 넣기', '닫기');
+    const go = await ask('<h2>' + (freeHost ? '오늘 무료 ' + FREE_LIMIT + '번을 모두 썼어요' : 'AI가 연결되지 않았어요') + '</h2><p style="word-break:keep-all">' + (freeHost ? '내일 다시 와 주세요! 또 사용할 수 있어요. 지금 바로 계속하려면 내 Gemini 키를 넣어 주세요.' : '계속 AI로 만들려면 내 Gemini 키를 넣어 주세요.') + ' 키가 없어도 노트 저장, 한 줄 직접 쓰기, 복습은 할 수 있어요.</p>', '내 키 넣기', '닫기');
     if (go) { closeSheet(); tab = 'settings'; render(); window.scrollTo(0, 0); }
     return false;
   }
@@ -927,12 +934,12 @@ function renderSettings() {
   const opt = (map, cur) => Object.keys(map).map(k => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(map[k]) + '</option>').join('');
   const ai = getAI();
   const aiHtml = '<h3>AI로 한 줄 자동 만들기 (Google Gemini)</h3>' +
-    (freeHost ? '<div class="hint" style="margin-bottom:8px">처음 2번은 키 없이 만들 수 있어요(' + (ownKey() ? '지금은 내 키 사용 중' : '무료 ' + freeLeft() + '번 남음') + '). 계속 쓰려면 아래에 내 키를 넣어 주세요.</div>' : '') +
+    (freeHost ? '<div class="hint" style="margin-bottom:8px">하루 ' + FREE_LIMIT + '번까지 키 없이 만들 수 있어요(' + (ownKey() ? '지금은 내 키 사용 중' : '오늘 무료 ' + freeLeft() + '번 남음') + '). 계속 쓰려면 아래에 내 키를 넣어 주세요.</div>' : '') +
     '<div class="privacy">⚠️ 무료 사용량으로 쓰면 Google이 입력 내용을 서비스 개선에 쓰고 사람이 읽을 수도 있다고 안내해요(2026-03 약관 기준이니 직접 확인하세요). <b>개인적이거나 민감한 내용은 넣지 마세요.</b> 결제 계정이 연결된 프로젝트의 키는 유료로 취급되어 약관이 달라요. 키는 이 브라우저에만 저장되고 백업 파일에는 들어가지 않아요.</div>' +
     '<div class="row"><input type="password" id="ai-key" placeholder="Gemini API 키 붙여넣기" value="' + esc(ai.key || '') + '" autocomplete="off" style="flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px"><button class="btn" id="ai-check">연결 확인</button><button class="btn" id="ai-test">한 줄 시험</button><button class="btn" id="ai-find">되는 모델 찾기</button></div>' +
     '<div class="field" style="margin-top:10px"><label>모델 (연결 확인 후 고를 수 있어요)</label><select id="ai-model">' + (ai.model ? '<option value="' + esc(ai.model) + '" selected>' + esc(ai.model.replace('models/', '')) + '</option>' : '<option value="">(연결 확인을 먼저 눌러 주세요)</option>') + '</select></div>' +
     '<div class="row"><label class="chip' + (ai.consent3 ? ' on' : '') + '" id="ai-consent">위 안내를 이해했어요</label><label class="chip' + (ai.auto !== false ? ' on' : '') + '" id="ai-auto">저장할 때 자동으로 만들기</label><button class="btn small danger" id="ai-clear">키 지우기</button></div>' +
-    '<div class="hint" id="ai-status">' + (ownKey() && ai.consent3 ? '✅ 연결 준비됨: ' + esc(ai.model.replace('models/', '')) + ' (이제 저장하면 자동으로 만들어요. 안 되면 "한 줄 시험"을 눌러 보세요)' : !ai.key && freeHost ? (freeLeft() > 0 ? '✅ 키를 넣지 않아도 노트를 저장하면 만들어져요 (무료 ' + freeLeft() + '번 남음). 위 칸은 무료를 다 쓴 뒤에만 필요해요.' : '무료 2번을 모두 썼어요. 계속 만들려면 위 칸에 내 키를 넣고 "연결 확인"을 눌러 주세요.') : '⚠️ 아직 준비되지 않았어요. 빠진 것: ' + [!ai.key ? '키' : '', !ai.model ? '모델(연결 확인을 누르세요)' : '', !ai.consent3 ? '"위 안내를 이해했어요" 체크' : ''].filter(Boolean).join(', ')) + '</div>';
+    '<div class="hint" id="ai-status">' + (ownKey() && ai.consent3 ? '✅ 연결 준비됨: ' + esc(ai.model.replace('models/', '')) + ' (이제 저장하면 자동으로 만들어요. 안 되면 "한 줄 시험"을 눌러 보세요)' : !ai.key && freeHost ? (freeLeft() > 0 ? '✅ 키를 넣지 않아도 노트를 저장하면 만들어져요 (오늘 무료 ' + freeLeft() + '번 남음). 위 칸은 무료를 다 쓴 뒤에만 필요해요.' : '오늘 무료 ' + FREE_LIMIT + '번을 모두 썼어요. 내일 다시 와 주세요! 지금 계속 만들려면 위 칸에 내 키를 넣고 "연결 확인"을 눌러 주세요.') : '⚠️ 아직 준비되지 않았어요. 빠진 것: ' + [!ai.key ? '키' : '', !ai.model ? '모델(연결 확인을 누르세요)' : '', !ai.consent3 ? '"위 안내를 이해했어요" 체크' : ''].filter(Boolean).join(', ')) + '</div>';
   // 복습 기록: 노트마다 쌓인 '떠올랐어요'와 '다시 볼래요' 횟수를 모아 보여 준다. 이 브라우저 안에서만 계산한다.
   const rv = data.notes.reduce((a, n) => ({ ok: a.ok + (n.recalled || 0), no: a.no + (n.forgot || 0) }), { ok: 0, no: 0 });
   const rvTotal = rv.ok + rv.no;
@@ -1205,12 +1212,12 @@ function openEditor(id) {
   const allLens = data.settings.lenses.map(l => l.name);
   n.lenses.forEach(x => { if (!allLens.includes(x)) allLens.push(x); });
   openSheet('<h2>' + (ex ? '노트 편집' : '새 노트') + '</h2>' +
+    '<div class="field"><label>책 제목 (선택)</label><input type="text" id="e-src" value="' + esc(n.source) + '"></div>' +
     '<div class="field"><label>노트 — 그냥 쓰세요 (옮겨 적은 글, 내 생각, 메모 모두 OK)</label><textarea id="e-text">' + esc(n.text) + '</textarea></div>' +
     '<div class="field"><label>사진 첨부 (선택, 이 브라우저에만 저장)</label><input type="file" id="e-img" accept="image/*"><div class="hint" id="e-imginfo">' + (n.hasImage ? '첨부된 사진이 있어요. 새로 고르면 바뀌어요.' : '') + '</div></div>' +
     (!ex && getAI().auto !== false ? '<div class="hint" style="margin:-6px 0 6px">저장하면 AI가 기억 한 줄을 만들어요.</div>' : '') +
-    '<details class="more"' + (ex ? ' open' : '') + '><summary>더 보기 (책 이름, 분류, 한 줄 직접 쓰기)</summary>' +
+    '<details class="more"' + (ex ? ' open' : '') + '><summary>더 보기 (분류, 한 줄 직접 쓰기)</summary>' +
     '<div class="field"><label>장르</label><div class="chips"><span class="chip' + (n.genre === '비문학' ? ' on' : '') + '" data-g="비문학">비문학</span><span class="chip' + (n.genre === '문학' ? ' on' : '') + '" data-g="문학">문학</span></div></div>' +
-    '<div class="field"><label>출처 (책 이름, 선택)</label><input type="text" id="e-src" value="' + esc(n.source) + '"></div>' +
     '<div class="box"><b>기억 한 줄 만들기</b>' +
     '<div class="row" style="margin:8px 0"><button class="btn" id="e-ai">✨ AI로 한 줄 만들기</button></div>' +
     '<div class="hint" id="e-free">' + freeNote() + '</div>' +
