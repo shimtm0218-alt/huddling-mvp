@@ -431,6 +431,10 @@ button:not(:disabled):active,.btn:active,.chip:active,.fab:active,.heart:active{
 .overlay.alert .row{flex-wrap:nowrap;margin-top:0}
 .overlay.alert .row .btn{flex:1;padding:14px 8px;border-radius:14px;font-size:15px}
 .overlay.alert .row .btn.primary{order:2}
+.overlay.alert .sheet{position:relative}
+.overlay.alert .sheet.has-x{padding-top:30px}
+.overlay.alert .sheet.has-x h2{margin-right:36px;margin-left:36px}
+.overlay.alert .alert-x{position:absolute;top:10px;right:10px}
 </style>
 </head>
 <body>
@@ -634,14 +638,17 @@ const aiReady = () => ownKey() || (freeHost && freeLeft() > 0);
 const freeNote = () => ownKey() || !freeHost ? '' : '오늘 무료 ' + freeLeft() + '번 남음';
 
 /* 편집 시트를 닫지 않고 그 위에 띄우는 확인 창 */
-function ask(html, okLabel, noLabel) {
+function ask(html, okLabel, noLabel, altLabel) {
   $('#toast').classList.remove('show');
   return new Promise(resolve => {
     const el = document.createElement('div');
     el.className = 'overlay alert show'; el.style.zIndex = 40;
-    el.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html +
-      '<div class="row"><button class="btn primary" data-ok="1">' + okLabel + '</button><button class="btn" data-ok="">' + noLabel + '</button></div></div>';
-    el.onclick = e => { const b = e.target.closest('button[data-ok]'); if (!b) return; el.remove(); resolve(!!b.dataset.ok); };
+    // noLabel이 없으면 오른쪽 위 ✕로 닫는다. altLabel이 있으면 주요 버튼 옆에 보조 버튼을 둔다.
+    el.innerHTML = '<div class="sheet' + (noLabel ? '' : ' has-x') + '" role="dialog" aria-modal="true">' +
+      (noLabel ? '' : '<button class="iconbtn alert-x" data-ok="" aria-label="닫기">✕</button>') + html +
+      '<div class="row">' + (altLabel ? '<button class="btn" data-ok="alt">' + altLabel + '</button>' : '') +
+      '<button class="btn primary" data-ok="1">' + okLabel + '</button>' + (noLabel ? '<button class="btn" data-ok="">' + noLabel + '</button>' : '') + '</div></div>';
+    el.onclick = e => { const b = e.target.closest('button[data-ok]'); if (!b) return; el.remove(); resolve(b.dataset.ok === 'alt' ? 'alt' : !!b.dataset.ok); };
     document.body.appendChild(el);
   });
 }
@@ -695,9 +702,10 @@ async function askLensAgain() {
   await pickLenses(false);
 }
 
-async function canGenerate() {
+async function canGenerate(onWrite) {
   if (!aiReady()) {
-    const go = await ask('<h2>' + (freeHost ? '오늘 ' + FREE_LIMIT + '번을 다 사용했어요' : 'AI가 연결되지 않았어요') + '</h2><p style="word-break:keep-all">' + (freeHost ? '한 줄은 직접 쓰거나, 내일 다시 만들 수 있어요. 내 Gemini 키가 있으면 지금도 만들 수 있어요.' : '계속 AI로 만들려면 내 Gemini 키를 넣어 주세요. 키가 없어도 노트 저장, 한 줄 직접 쓰기, 복습은 할 수 있어요.') + '</p>', '내 키 넣기', '닫기');
+    const go = await ask('<h2>' + (freeHost ? '오늘 ' + FREE_LIMIT + '번을 다 사용했어요' : 'AI가 연결되지 않았어요') + '</h2><p style="word-break:keep-all">' + (freeHost ? '한 줄은 직접 쓰거나, 내일 다시 만들 수 있어요. 내 Gemini 키가 있으면 지금도 만들 수 있어요.' : '계속 AI로 만들려면 내 Gemini 키를 넣어 주세요. 키가 없어도 노트 저장, 한 줄 직접 쓰기, 복습은 할 수 있어요.') + '</p>', '내 키 넣기', '', onWrite ? '한 줄 직접 쓰기' : '');
+    if (go === 'alt') { await onWrite(); return false; }
     if (go) { closeSheet(); tab = 'settings'; render(); window.scrollTo(0, 0); }
     return false;
   }
@@ -1185,7 +1193,7 @@ async function openDetail(id) {
     '<hr class="dline"><div class="dlabel">내가 쓴 글</div><div class="detail-text">' + (n.text ? esc(n.text) : '<span class="hint">(글 없이 사진만 저장했어요)</span>') + '</div>' +
     ((n.keywords || []).length ? '<div class="dkw">키워드 · ' + (n.keywords || []).map(esc).join(' · ') + '</div>' : ''));
   $('#d-close').onclick = closeSheet;
-  const dai = $('#d-ai'); if (dai) dai.onclick = async () => { if (!(await canGenerate())) return; closeSheet(); autoOneLine(id); };
+  const dai = $('#d-ai'); if (dai) dai.onclick = async () => { if (!(await canGenerate(() => $('#d-title-edit').click()))) return; closeSheet(); autoOneLine(id); };
   $('#d-star').onclick = () => { n.star = !n.star; save(); closeSheet(); render(); };
   $('#d-edit').onclick = () => openEditor(id);
   $('#d-del').onclick = async () => { if (!confirm('이 노트를 삭제할까요?')) return; try { await delImg(id); } catch (e) {} data.notes = data.notes.filter(x => x.id !== id); save(); closeSheet(); render(); toast('삭제했어요'); };
@@ -1268,7 +1276,7 @@ function openEditor(id) {
   if (eai) eai.onclick = async () => {
     readForm();
     if (!n.text.trim() && !newImg && !n.hasImage) { toast('먼저 노트를 쓰거나 사진을 넣어 주세요'); return; }
-    if (!(await canGenerate())) return;
+    if (!(await canGenerate(() => { const m = document.querySelector('#sheet details.more'); if (m) m.open = true; $('#e-one').focus(); }))) return;
     eai.disabled = true; eai.textContent = '만드는 중…'; showBusy('한 줄 만드는 중…');
     try { const photo = newImg || (n.hasImage ? await getImg(n.id) : null); fillFromResult(await generateOneLine(n.genre, n.source, n.text, photo)); toast('한 줄을 만들었어요. 확인하고 저장하세요'); $('#e-free').textContent = freeNote(); }
     catch (e) { toast(errMsg(e)); }
@@ -1306,8 +1314,9 @@ function openEditor(id) {
     closeSheet(); render(); toast('저장했어요');
     if (n.oneLine) return;
     if (getAI().auto === false) return;
-    if (await canGenerate()) autoOneLine(n.id);
-    else toast('노트는 저장했어요. 한 줄은 직접 쓰거나 나중에 만들 수 있어요', 6000);
+    let wrote = false;
+    if (await canGenerate(async () => { wrote = true; await openDetail(n.id); $('#d-title-edit').click(); })) autoOneLine(n.id);
+    else if (!wrote) toast('노트는 저장했어요. 한 줄은 직접 쓰거나 나중에 만들 수 있어요', 6000);
   };
 }
 
