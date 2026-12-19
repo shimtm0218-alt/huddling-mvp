@@ -157,6 +157,9 @@ details.more[open]>summary{margin-bottom:8px}
 .review .actions .btn{width:100%}
 .review .actions .sec{display:flex;gap:8px}
 .review .actions .sec .btn{flex:1}
+.review.done .done-ic{width:56px;height:56px;border-radius:999px;background:var(--lens);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.review.done .oneline{font-size:28px;font-weight:800;line-height:1.35}
+.review.done .done-sum{margin:0;color:var(--muted);font-size:15px}
 .cta{background:var(--surface);border-radius:20px;padding:18px;margin-bottom:16px}
 .cta b{font-size:16px}
 .cta p{margin:6px 0 12px;font-size:13px;color:var(--muted)}
@@ -293,6 +296,13 @@ html[data-theme="sun"] .cbody .cmeta{text-align:center}
   html[data-theme="sun"] .topbar{background:transparent}
   html[data-theme="sun"] main > .wrap{background:#0f131b}
 }
+.sample-wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sample-wrap .grid{grid-template-columns:1fr}
+.sample-wrap .sample-card{cursor:pointer}
+.sample-card .heart{display:none}
+.sample-tag{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.sample-src{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font-size:14px}
+.sample-wrap .btn.primary{width:100%;padding:16px;font-size:16px;margin-top:4px}
 .hero .eyebrow{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--muted)}
 
 
@@ -742,7 +752,7 @@ function firstOnboarding() {
 
     const showPick = n => {
       sh.innerHTML = top(n, n === 2) +
-        (n === 1 ? head('좋아하는 것에 빗대면<br>더 오래 기억나요', '쉬는 날 끌리는 건 뭐예요?') + '<div class="ob-group">' + chipsOf(LENS_GROUPS[0].items) + '</div>' +
+        (n === 1 ? head('좋아하는 것에 빗대어<br>내 말로 남겨 드려요', '쉬는 날 끌리는 건 뭐예요?') + '<div class="ob-group">' + chipsOf(LENS_GROUPS[0].items) + '</div>' +
           (isIOS ? '<p class="hint" style="margin-top:16px">아이폰은 Safari의 공유 버튼 → "홈 화면에 추가"를 먼저 하고, 추가한 아이콘에서 시작해 주세요.</p>' : '')
           : head('요즘 상황에 맞춰<br>만들어 드려요', '요즘은 어때요?') + group(LENS_GROUPS[1], LENS_GROUPS[1].title.replace('요즘 ', '')) + group(LENS_GROUPS[2], LENS_GROUPS[2].title.replace('요즘 ', '')) +
             '<div class="ob-group"><h3>하는 일 (선택)</h3><input type="text" id="ob-job" maxlength="30" placeholder="예: 디자이너, 교사, 개발자" value="' + esc(job) + '"></div>') +
@@ -968,17 +978,23 @@ function renderNotes() {
     chip('♥ 중요', filters.star, 'data-star="1"') + '<span class="sep"></span>' +
     visible.map(d => chip(iconHtml(d, 'xs') + esc(d), filters.domain === d, 'data-dom="' + esc(d) + '"')).join('');
   let html = '<div class="privacy">' + (storageOK ? '🔒 노트는 이 브라우저에만 저장돼요. AI 한 줄을 만들 때만 노트의 글과 사진이 전송돼요.' : '⚠️ 이 환경에서는 저장이 안 돼요(닫으면 사라져요). index.html을 크롬이나 사파리로 직접 열어 주세요.') + '</div>' +
-    (data.notes.length ? '' : heroHtml()) + '<div class="searchpill">' + SEARCH_ICON + '<input id="fq" type="search" placeholder="노트, 키워드, 렌즈 검색" value="' + esc(filters.q) + '"></div>' +
-    '<div class="catrow" id="catrow">' + cats + '</div>';
+    (data.notes.length ? '' : heroHtml()) +
+    (data.notes.length ? '<div class="searchpill">' + SEARCH_ICON + '<input id="fq" type="search" placeholder="노트, 키워드, 렌즈 검색" value="' + esc(filters.q) + '"></div>' +
+    '<div class="catrow" id="catrow">' + cats + '</div>' : '');
   if (!data.notes.length) {
-    html += '<div class="empty-state"><p><b>아직 노트가 없어요.</b></p><p>＋ 버튼으로 첫 노트를 써 보세요.</p><button class="btn" id="empty-new">첫 노트 쓰기</button></div>';
+    // 예시 카드는 화면에만 그리고 저장하지 않는다. 기록 수·검색·복습·백업·통계에 들어가지 않는다.
+    const sample = { id: 'sample', createdAt: Date.now(), genre: '비문학', source: '', oneLine: '맛있는 요리도 재료를 하나씩 쌓아 완성하듯, 변화는 매일의 작은 습관에서 시작돼요.', domain: '습관·성장', lenses: ['요리·맛집'] };
+    html += '<div class="sample-wrap"><div class="grid">' + cardHtml(sample).replace('class="card"', 'class="card sample-card"') + '</div>' +
+      '<div class="sample-tag"><span class="tag">예시</span> 이렇게 내 한 줄이 만들어져요</div>' +
+      '<div class="sample-src" id="sample-src" hidden>원문: 작은 습관을 반복하면 큰 변화를 만들 수 있다.</div>' +
+      '<button class="btn primary" id="empty-new">첫 노트 쓰기</button></div>';
   } else if (!list.length) {
-    html += '<div class="empty-state">조건에 맞는 노트가 없어요.</div>';
+    html += '<div class="empty-state"><p>조건에 맞는 노트가 없어요.</p><button class="btn" id="filter-reset">검색과 필터 지우기</button></div>';
   } else {
     html += '<div class="grid">' + list.map(cardHtml).join('') + '</div>';
   }
   $('#app').innerHTML = html;
-  $('#fq').oninput = e => { filters.q = e.target.value; const pos = e.target.selectionStart; renderNotes(); const el = $('#fq'); el.focus(); el.setSelectionRange(pos, pos); };
+  if ($('#fq')) $('#fq').oninput = e => { filters.q = e.target.value; const pos = e.target.selectionStart; renderNotes(); const el = $('#fq'); el.focus(); el.setSelectionRange(pos, pos); };
   document.querySelectorAll('#catrow .chip').forEach(c => c.onclick = () => {
     if (c.dataset.cat) { filters.genre = ''; filters.domain = ''; filters.star = false; }
     else if (c.dataset.genre) { filters.genre = filters.genre === c.dataset.genre ? '' : c.dataset.genre; }
@@ -986,9 +1002,12 @@ function renderNotes() {
     else if (c.dataset.dom) { filters.domain = filters.domain === c.dataset.dom ? '' : c.dataset.dom; }
     renderNotes();
   });
-  document.querySelectorAll('.card').forEach(c => c.onclick = () => openDetail(c.dataset.id));
+  document.querySelectorAll('.card:not(.sample-card)').forEach(c => c.onclick = () => openDetail(c.dataset.id));
+  const sampleCard = document.querySelector('.sample-card');
+  if (sampleCard) sampleCard.onclick = () => { const el = $('#sample-src'); el.hidden = !el.hidden; };
+  const fr = $('#filter-reset'); if (fr) fr.onclick = () => { filters.q = ''; filters.genre = ''; filters.domain = ''; filters.star = false; renderNotes(); };
   const emptyNew = $('#empty-new'); if (emptyNew) emptyNew.onclick = () => openEditor(null);
-  document.querySelectorAll('.heart').forEach(h => h.onclick = e => {
+  document.querySelectorAll('.card:not(.sample-card) .heart').forEach(h => h.onclick = e => {
     e.stopPropagation();
     const n = data.notes.find(x => x.id === h.dataset.heart); if (!n) return;
     n.star = !n.star; save(); renderNotes();
@@ -1000,13 +1019,20 @@ function renderNotes() {
 function renderReview() {
   const pool = data.notes.filter(n => n.oneLine);
   if (!pool.length) { $('#app').innerHTML = '<div class="empty-state"><p><b>복습할 한 줄이 아직 없어요.</b></p><p>노트에 기억 한 줄을 만들면 여기에 하나씩 보여 드려요.</p><button class="btn" id="empty-go">노트 쓰러 가기</button></div>'; $('#empty-go').onclick = () => { tab = 'notes'; render(); window.scrollTo(0, 0); openEditor(null); }; return; }
-  // 한 바퀴씩: 중요 표시 먼저, 그다음 오래 안 본 순서로 모두 한 번씩 보여 주고 다시 시작한다.
-  let seen = data.settings.reviewRound || [];
-  let left = pool.filter(x => !seen.includes(x.id));
-  if (!left.length) { // 새 바퀴. 방금 본 것은 바로 다시 내지 않는다.
-    const last = seen[seen.length - 1];
-    left = pool.length > 1 ? pool.filter(x => x.id !== last) : pool;
-    seen = [];
+  // 오늘의 복습: 하루에 한 바퀴. 중요 표시 먼저, 그다음 오래 안 본 순서로 노트마다 딱 한 번 보여 주고 끝난다.
+  // 날짜가 바뀌면 새 바퀴가 시작된다. 응답은 노트마다 하루 한 번만 세어서 복습 집계가 부풀지 않는다.
+  const st = data.settings;
+  if (st.reviewDay !== freeDay()) { st.reviewDay = freeDay(); st.reviewRound = []; st.reviewOk = 0; st.reviewNo = 0; save(); }
+  const seen = (st.reviewRound || []).filter(id => pool.some(x => x.id === id));
+  const left = pool.filter(x => !seen.includes(x.id));
+  if (!left.length) {
+    const ok = st.reviewOk || 0, no = st.reviewNo || 0;
+    $('#app').innerHTML = '<div class="review done"><div class="mid"><div class="done-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
+      '<div class="oneline">오늘의 복습을<br>마쳤어요.</div>' +
+      '<p class="done-sum">복습한 ' + seen.length + '개 · 떠올린 ' + ok + '개 · 다시 볼 ' + no + '개</p></div>' +
+      '<div class="actions"><button class="btn primary" id="rv-back">노트로 돌아가기</button></div></div>';
+    $('#rv-back').onclick = () => { tab = 'notes'; render(); window.scrollTo(0, 0); };
+    return;
   }
   const n = left.sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || (a.reviewedAt || a.createdAt) - (b.reviewedAt || b.createdAt))[0];
   $('#app').innerHTML = '<div class="review"><div class="sub">오늘의 복습 · ' + (seen.length + 1) + '/' + pool.length + '</div>' +
@@ -1014,9 +1040,17 @@ function renderReview() {
     ((n.lenses || []).length ? '<div class="row" style="justify-content:center">' + n.lenses.map(l => '<span class="tag lens">' + esc(l) + '</span>').join('') + '</div>' : '') +
     '<p class="hint">이 한 줄만 보고 노트 내용이 떠오르나요?</p></div>' +
     '<div class="actions"><button class="btn primary" id="rk">떠올랐어요</button><div class="sec"><button class="btn" id="rn">다시 볼래요</button><button class="btn" id="ro">원문 보기</button></div></div></div>';
-  const done = () => { n.reviewedAt = Date.now(); data.settings.reviewRound = seen.concat(n.id); };
-  $('#rk').onclick = () => { done(); n.recalled = (n.recalled || 0) + 1; save(); toast('좋아요! 다음 한 줄이에요'); renderReview(); };
-  $('#rn').onclick = () => { done(); n.forgot = (n.forgot || 0) + 1; save(); toast('다음에 또 보여 드릴게요'); renderReview(); };
+  let answered = false; // 연달아 눌러도 한 번만 기록한다
+  const answer = ok => {
+    if (answered) return; answered = true;
+    n.reviewedAt = Date.now();
+    st.reviewRound = seen.concat(n.id);
+    if (ok) { n.recalled = (n.recalled || 0) + 1; st.reviewOk = (st.reviewOk || 0) + 1; }
+    else { n.forgot = (n.forgot || 0) + 1; st.reviewNo = (st.reviewNo || 0) + 1; }
+    save(); renderReview();
+  };
+  $('#rk').onclick = () => answer(true);
+  $('#rn').onclick = () => answer(false);
   $('#ro').onclick = () => openDetail(n.id);
 }
 
