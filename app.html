@@ -187,8 +187,8 @@ details.more[open]>summary{margin-bottom:8px}
 .ic.sm{width:26px;height:26px}.ic.sm svg{width:16px;height:16px}
 .ic.md{width:34px;height:34px;box-shadow:0 1px 4px rgba(0,0,0,.12)}.ic.md svg{width:19px;height:19px}
 .media .ic.md{position:absolute;top:12px;left:12px;z-index:2}
-.busy{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 18px 10px 12px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60}
-.busy.show{opacity:.96;transform:translateX(-50%)}
+.busy{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 18px 10px 12px;border-radius:999px;font-size:13px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,transform .25s,visibility 0s .25s;z-index:60}
+.busy.show{opacity:.96;transform:translateX(-50%);visibility:visible;transition-delay:0s}
 .ripple{position:relative;width:26px;height:26px;display:inline-block}
 .ripple i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:rip 1.8s ease-out infinite}
 .ripple i:nth-child(2){animation-delay:.9s}
@@ -446,7 +446,7 @@ button:not(:disabled):active,.btn:active,.chip:active,.fab:active,.heart:active{
 html .ob .sheet h2.ob-why,.ob .ob-ask{font-size:28px;font-weight:800;letter-spacing:-.04em;line-height:1.35;margin:0;word-break:keep-all}
 html[data-theme="sun"] .ob .sheet h2.ob-why{font-size:28px;font-weight:800;letter-spacing:-.04em;margin:0}
 .ob-group input[type=text]{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:13px 12px;font-size:15px;font-family:inherit;color:var(--ink)}
-.ob .ob-ask{margin-top:12px}
+.ob .ob-ask{margin-top:26px}
 .ob-group{margin-top:16px}
 .ob-group h3{font-size:17px;font-weight:700;margin:0 0 8px;letter-spacing:-.02em}
 .ob .chip{padding:9px 15px;font-size:15px}
@@ -495,7 +495,7 @@ html[data-theme="sun"] .ob .sheet h2.ob-why{font-size:28px;font-weight:800;lette
 <button class="fabnew" id="fabnew" aria-label="새 노트"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
-<div class="busy" id="busy"><span class="ripple"><i></i><i></i></span><span id="busy-t"></span></div>
+<div class="busy" id="busy" role="status" aria-live="polite" aria-hidden="true"><span class="ripple"><i></i><i></i></span><span id="busy-t"></span></div>
 
 <script src="prompt.js"></script>
 <script>
@@ -566,10 +566,12 @@ function load() {
     if (!STYLE_LABEL.flavor[st.flavor]) st.flavor = 'none';
     if (st.length === 'long') st.length = 'mid';
     if (!['short', 'mid'].includes(st.length)) st.length = 'short';
-    return {
-      settings: Object.assign({}, base.settings, d.settings || {}, { style: st, theme: (d.settings && d.settings.theme === 'classic') ? 'classic' : 'sun' }),
-      notes: Array.isArray(d.notes) ? d.notes : []
-    };
+    // 영역 "문학"은 장르 "문학"과 헷갈려서 "문학·예술"로 바꿨다(2026-12-19). 저장된 것도 새 이름으로 옮긴다.
+    const OLD = '문학', NEW = '문학·예술';
+    const notes = (Array.isArray(d.notes) ? d.notes : []).map(n => n && n.domain === OLD ? Object.assign({}, n, { domain: NEW }) : n);
+    const settings = Object.assign({}, base.settings, d.settings || {}, { style: st, theme: (d.settings && d.settings.theme === 'classic') ? 'classic' : 'sun' });
+    if (Array.isArray(settings.hiddenDomains)) settings.hiddenDomains = settings.hiddenDomains.map(x => x === OLD ? NEW : x);
+    return { settings, notes };
   } catch (e) { return defaultData(); }
 }
 let data = load();
@@ -905,9 +907,9 @@ const ICON_PATHS = {
   '철학·인문': '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   '디자인·창작': '<path d="M5 19l1-4L16.5 4.5a2 2 0 0 1 3 3L9 18zM14.5 6.5l3 3"/>',
   '가족·양육': '<path d="M4 11l8-6.5L20 11M6 10v9h12v-9M10 19v-5h4v5"/>',
-  '문학': '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>'
+  '문학·예술': '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>'
 };
-const ICON_HUE = { '일·커리어': 220, '리더십·조직': 245, '관계·소통': 335, '마음·감정': 350, '생각·논리': 270, '습관·성장': 140, '몸·건강': 165, '돈·경제': 95, '사회·역사': 200, '과학·기술': 185, '철학·인문': 300, '디자인·창작': 320, '가족·양육': 10, '문학': 280 };
+const ICON_HUE = { '일·커리어': 220, '리더십·조직': 245, '관계·소통': 335, '마음·감정': 350, '생각·논리': 270, '습관·성장': 140, '몸·건강': 165, '돈·경제': 95, '사회·역사': 200, '과학·기술': 185, '철학·인문': 300, '디자인·창작': 320, '가족·양육': 10, '문학·예술': 280 };
 function iconHtml(domain, size) {
   const p = ICON_PATHS[domain] || '<path d="M7 4.5h10v15l-5-3.5-5 3.5z"/>';
   const h = ICON_HUE[domain] != null ? ICON_HUE[domain] : 225;
@@ -916,8 +918,8 @@ function iconHtml(domain, size) {
 function heroHtml() {
   return '<div class="hero"><p class="eyebrow">re:me BOOK · 독서노트</p><p class="hl">한 줄이면 충분하다.</p><p>읽은 것을 내 삶의 한 줄로 남겨요. 노트를 쓰면 나에게 맞는 기억 한 줄이 만들어져요.</p></div>';
 }
-function showBusy(msg) { $('#busy-t').textContent = msg; $('#busy').classList.add('show'); }
-function hideBusy() { $('#busy').classList.remove('show'); }
+function showBusy(msg) { $('#busy-t').textContent = msg; $('#busy').setAttribute('aria-hidden', 'false'); $('#busy').classList.add('show'); }
+function hideBusy() { const b = $('#busy'); b.classList.remove('show'); b.setAttribute('aria-hidden', 'true'); setTimeout(() => { if (!b.classList.contains('show')) $('#busy-t').textContent = ''; }, 300); }
 const thumbCache = new Map();
 async function getThumb(id) {
   if (thumbCache.has(id)) return thumbCache.get(id);

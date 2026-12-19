@@ -3,7 +3,7 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.OneLine = factory();
 })(this, function () {
-  const DOMAINS = ['일·커리어','리더십·조직','관계·소통','마음·감정','생각·논리','습관·성장','몸·건강','돈·경제','사회·역사','과학·기술','철학·인문','디자인·창작','가족·양육','문학'];
+  const DOMAINS = ['일·커리어','리더십·조직','관계·소통','마음·감정','생각·논리','습관·성장','몸·건강','돈·경제','사회·역사','과학·기술','철학·인문','디자인·창작','가족·양육','문학·예술'];
   const MAX_CHARS = 50;
   const UNREADABLE = '읽을수없음';
   const LEN = {
