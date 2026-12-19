@@ -435,6 +435,33 @@ button:not(:disabled):active,.btn:active,.chip:active,.fab:active,.heart:active{
 .overlay.alert .sheet.has-x{padding-top:30px}
 .overlay.alert .sheet.has-x h2{margin-right:36px;margin-left:36px}
 .overlay.alert .alert-x{position:absolute;top:10px;right:10px}
+/* 처음 설정(온보딩): 큰 글 두 줄(이유, 요청)과 고르는 것만 둔다 */
+.ob .sheet{display:flex;flex-direction:column}
+.ob .sheet>*{flex-shrink:0}
+.ob-top{display:flex;justify-content:space-between;align-items:center;min-height:32px;font-size:15px;color:var(--muted)}
+.ob-top button{border:0;background:none;color:var(--muted);font:inherit;padding:6px 0;cursor:pointer}
+.ob-top b{color:var(--ink);font-weight:600}
+.ob .qbar{margin:8px 0 20px}
+.ob-first{padding-top:56px}
+html .ob .sheet h2.ob-why,.ob .ob-ask{font-size:28px;font-weight:800;letter-spacing:-.04em;line-height:1.35;margin:0;word-break:keep-all}
+html[data-theme="sun"] .ob .sheet h2.ob-why{font-size:28px;font-weight:800;letter-spacing:-.04em;margin:0}
+.ob-group input[type=text]{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:13px 12px;font-size:15px;font-family:inherit;color:var(--ink)}
+.ob .ob-ask{margin-top:12px}
+.ob-cards{display:flex;flex-direction:column;gap:12px;margin-top:30px}
+.ob-card{display:flex;align-items:center;gap:14px;text-align:left;width:100%;border:1px solid var(--line);background:var(--card);border-radius:22px;padding:24px 20px;font:inherit;color:var(--ink);cursor:pointer}
+.ob-card[aria-pressed="true"]{border:2px solid var(--accent);padding:23px 19px;background:var(--surface)}
+.ob-card .ic{width:44px;height:44px;border-radius:14px;background:var(--surface);display:grid;place-items:center;font-size:22px;flex:none}
+.ob-card[aria-pressed="true"] .ic{background:var(--card)}
+.ob-card b{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.ob-time{display:inline-block;margin-top:6px;font-size:12px;color:var(--muted);background:var(--surface);border-radius:999px;padding:3px 10px}
+.ob-card[aria-pressed="true"] .ob-time{background:var(--card)}
+.ob-group{margin-top:16px}
+.ob-group h3{font-size:17px;font-weight:700;margin:0 0 8px;letter-spacing:-.02em}
+.ob .chip{padding:9px 15px;font-size:15px}
+.ob-bot{margin-top:auto;padding-top:16px;position:sticky;bottom:-44px;background:var(--bg);padding-bottom:6px}
+.ob-bot .btn.primary{width:100%;padding:16px;font-size:16px;border-radius:14px}
+.ob-bot .btn[disabled]{opacity:.45;cursor:default}
+.ob-skip{display:block;width:100%;border:0;background:none;color:var(--muted);font:inherit;font-size:15px;padding:14px 0 4px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -694,6 +721,69 @@ function pickLenses(first) {
       data.settings.onboarded = 'done'; save(); done(true); render();
     };
     el.querySelector('#ob-skip').onclick = () => { if (first) data.settings.onboarded = 'skipped'; save(); done(false); };
+  });
+}
+/* 처음 설정. 두 길(직접 고르기 2단계, 검사로 찾기) 중 하나를 고른다. 건너뛰면 첫 노트를 저장할 때 한 번 더 권한다(D9). */
+function firstOnboarding() {
+  return new Promise(resolve => {
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
+    const picked = new Set();
+    let path = '', job = '';
+    const el = document.createElement('div');
+    el.className = 'overlay show ob'; el.style.zIndex = 30;
+    el.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"></div>';
+    const sh = el.firstChild;
+    const done = saved => { el.remove(); resolve(saved); };
+    const skip = () => { data.settings.onboarded = 'skipped'; save(); done(false); };
+    const chipsOf = items => '<div class="chips">' + items.map(x => '<span class="chip' + (picked.has(x) ? ' on' : '') + '" role="button" tabindex="0" data-pick="' + esc(x) + '">' + esc(x) + '</span>').join('') + '</div>';
+    const group = (g, label) => '<div class="ob-group"><h3>' + esc(label) + '</h3>' + chipsOf(g.items) + '</div>';
+    const wireChips = onChange => sh.querySelectorAll('[data-pick]').forEach(c => {
+      c.onclick = () => { const v = c.dataset.pick; picked.has(v) ? picked.delete(v) : picked.add(v); c.classList.toggle('on'); onChange(); };
+      c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } };
+    });
+    const top = (back, n) => '<div class="ob-top"><button id="ob-back">‹ 이전</button><b>' + n + ' / 2</b></div><div class="qbar"><i style="width:' + n * 50 + '%"></i></div>';
+    const bottom = label => '<div class="ob-bot"><button class="btn primary" id="ob-next">' + label + '</button><button class="ob-skip" id="ob-skip">나중에 할게요</button></div>';
+
+    const show0 = () => {
+      sh.innerHTML = '<div class="ob-first"><h2 class="ob-why">내 방식으로 한 줄을<br>만들어 드려요</h2><p class="ob-ask">먼저 나를 알려 주세요</p></div>' +
+        '<div class="ob-cards">' +
+        '<button class="ob-card" data-path="pick" aria-pressed="' + (path === 'pick') + '"><span class="ic" aria-hidden="true">✋</span><span><b>직접 고르기</b><span class="ob-time">1분</span></span></button>' +
+        '<button class="ob-card" data-path="quiz" aria-pressed="' + (path === 'quiz') + '"><span class="ic" aria-hidden="true">🧭</span><span><b>검사로 찾기</b><span class="ob-time">2분</span></span></button></div>' +
+        (isIOS ? '<p class="hint" style="margin-top:16px">아이폰은 Safari의 공유 버튼 → "홈 화면에 추가"를 먼저 하고, 추가한 아이콘에서 시작해 주세요.</p>' : '') +
+        bottom(path === 'quiz' ? '검사 시작하기' : '다음');
+      const next = sh.querySelector('#ob-next');
+      const sync = () => { next.disabled = !path; next.textContent = path === 'quiz' ? '검사 시작하기' : '다음'; sh.querySelectorAll('.ob-card').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.path === path))); };
+      sync();
+      sh.querySelectorAll('.ob-card').forEach(c => c.onclick = () => { path = c.dataset.path; sync(); });
+      next.onclick = () => {
+        if (path === 'quiz') { data.settings.onboarded = 'skipped'; save(); done(false); openQuiz(); return; }
+        showPick(1);
+      };
+      sh.querySelector('#ob-skip').onclick = skip;
+    };
+
+    const showPick = n => {
+      const why = n === 1 ? '좋아하는 것에 빗대면<br>더 오래 기억나요' : '요즘 상황에 맞춰<br>만들어 드려요';
+      const ask = n === 1 ? '쉬는 날 끌리는 건 뭐예요?' : '요즘은 어때요?';
+      sh.innerHTML = top(true, n) + '<h2 class="ob-why">' + why + '</h2><p class="ob-ask">' + ask + '</p>' +
+        (n === 1 ? '<div class="ob-group">' + chipsOf(LENS_GROUPS[0].items) + '</div>'
+          : group(LENS_GROUPS[1], LENS_GROUPS[1].title.replace('요즘 ', '')) + group(LENS_GROUPS[2], LENS_GROUPS[2].title.replace('요즘 ', '')) +
+            '<div class="ob-group"><h3>하는 일 (선택)</h3><input type="text" id="ob-job" maxlength="30" placeholder="예: 디자이너, 교사, 개발자" value="' + esc(job) + '"></div>') +
+        bottom(n === 1 ? '다음' : '시작하기');
+      const next = sh.querySelector('#ob-next');
+      const sync = () => { if (n === 1) { next.disabled = !LENS_GROUPS[0].items.some(x => picked.has(x)); } };
+      sync(); wireChips(sync);
+      sh.querySelector('#ob-back').onclick = () => { if (n === 2) job = sh.querySelector('#ob-job').value.trim(); n === 1 ? show0() : showPick(1); };
+      sh.querySelector('#ob-skip').onclick = skip;
+      next.onclick = () => {
+        if (n === 1) { showPick(2); return; }
+        job = sh.querySelector('#ob-job').value.trim();
+        Array.from(picked).concat(job || []).forEach(x => { if (!data.settings.lenses.some(l => l.name === x)) data.settings.lenses.push({ id: uid(), name: x, include: true }); });
+        data.settings.onboarded = 'done'; save(); done(true); render();
+      };
+    };
+    document.body.appendChild(el);
+    show0();
   });
 }
 async function askLensAgain() {
@@ -1171,6 +1261,7 @@ function applyQuiz() {
   names.forEach(n => { if (!data.settings.lenses.some(l => l.name === n)) data.settings.lenses.push({ id: uid(), name: n, include: true }); });
   if (quiz.dom.size) data.settings.hiddenDomains = DOMAINS.filter(d => !quiz.dom.has(d));
   data.settings.profile = { code: r.code, doneAt: Date.now() };
+  data.settings.onboarded = 'done';
   save(); endQuiz(); toast('설정을 맞췄어요'); render();
 }
 
@@ -1335,7 +1426,7 @@ window.addEventListener('scroll', () => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !quiz) requestClose(); });
 applyTheme();
 render();
-if (!data.settings.onboarded && !data.settings.lenses.length && !data.notes.length) pickLenses(true);
+if (!data.settings.onboarded && !data.settings.lenses.length && !data.notes.length) firstOnboarding();
 </script>
 </body>
 </html>
