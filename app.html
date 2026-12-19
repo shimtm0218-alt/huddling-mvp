@@ -422,6 +422,15 @@ button:not(:disabled):active,.btn:active,.chip:active,.fab:active,.heart:active{
 .stats>div{flex:1;background:var(--surface);border-radius:12px;padding:12px 8px;text-align:center}
 .stats b{display:block;font-size:20px;font-weight:700;color:var(--ink)}
 .stats span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+/* 확인 창은 휴대폰에서도 화면 가운데에 뜨는 알럿이다 */
+.overlay.alert{align-items:center;padding:20px}
+.overlay.alert .sheet{width:100%;max-width:340px;height:auto;max-height:86vh;border-radius:22px;padding:24px 20px 20px;box-shadow:var(--shadow-lg)}
+.overlay.alert .sheet h2{font-size:19px;text-align:center;margin:0 0 8px}
+.overlay.alert .sheet>p{text-align:center;font-size:15px;line-height:1.55;margin:0 0 20px;color:var(--muted)}
+.overlay.alert .sheet>ul{margin:0 0 20px}
+.overlay.alert .row{flex-wrap:nowrap;margin-top:0}
+.overlay.alert .row .btn{flex:1;padding:14px 8px;border-radius:14px;font-size:15px}
+.overlay.alert .row .btn.primary{order:2}
 </style>
 </head>
 <body>
@@ -629,9 +638,9 @@ function ask(html, okLabel, noLabel) {
   $('#toast').classList.remove('show');
   return new Promise(resolve => {
     const el = document.createElement('div');
-    el.className = 'overlay show'; el.style.zIndex = 40;
-    el.innerHTML = '<div class="sheet" style="height:auto;max-height:90vh" role="dialog" aria-modal="true">' + html +
-      '<div class="row" style="margin-top:16px"><button class="btn primary" data-ok="1">' + okLabel + '</button><button class="btn" data-ok="">' + noLabel + '</button></div></div>';
+    el.className = 'overlay alert show'; el.style.zIndex = 40;
+    el.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html +
+      '<div class="row"><button class="btn primary" data-ok="1">' + okLabel + '</button><button class="btn" data-ok="">' + noLabel + '</button></div></div>';
     el.onclick = e => { const b = e.target.closest('button[data-ok]'); if (!b) return; el.remove(); resolve(!!b.dataset.ok); };
     document.body.appendChild(el);
   });
@@ -688,7 +697,7 @@ async function askLensAgain() {
 
 async function canGenerate() {
   if (!aiReady()) {
-    const go = await ask('<h2>' + (freeHost ? '오늘 무료 ' + FREE_LIMIT + '번을 모두 썼어요' : 'AI가 연결되지 않았어요') + '</h2><p style="word-break:keep-all">' + (freeHost ? '내일 다시 와 주세요! 또 사용할 수 있어요. 지금 바로 계속하려면 내 Gemini 키를 넣어 주세요.' : '계속 AI로 만들려면 내 Gemini 키를 넣어 주세요.') + ' 키가 없어도 노트 저장, 한 줄 직접 쓰기, 복습은 할 수 있어요.</p>', '내 키 넣기', '닫기');
+    const go = await ask('<h2>' + (freeHost ? '오늘 ' + FREE_LIMIT + '번을 다 사용했어요' : 'AI가 연결되지 않았어요') + '</h2><p style="word-break:keep-all">' + (freeHost ? '한 줄은 직접 쓰거나, 내일 다시 만들 수 있어요. 내 Gemini 키가 있으면 지금도 만들 수 있어요.' : '계속 AI로 만들려면 내 Gemini 키를 넣어 주세요. 키가 없어도 노트 저장, 한 줄 직접 쓰기, 복습은 할 수 있어요.') + '</p>', '내 키 넣기', '닫기');
     if (go) { closeSheet(); tab = 'settings'; render(); window.scrollTo(0, 0); }
     return false;
   }
@@ -939,7 +948,7 @@ function renderSettings() {
     '<div class="row"><input type="password" id="ai-key" placeholder="Gemini API 키 붙여넣기" value="' + esc(ai.key || '') + '" autocomplete="off" style="flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px"><button class="btn" id="ai-check">연결 확인</button><button class="btn" id="ai-test">한 줄 시험</button><button class="btn" id="ai-find">되는 모델 찾기</button></div>' +
     '<div class="field" style="margin-top:10px"><label>모델 (연결 확인 후 고를 수 있어요)</label><select id="ai-model">' + (ai.model ? '<option value="' + esc(ai.model) + '" selected>' + esc(ai.model.replace('models/', '')) + '</option>' : '<option value="">(연결 확인을 먼저 눌러 주세요)</option>') + '</select></div>' +
     '<div class="row"><label class="chip' + (ai.consent3 ? ' on' : '') + '" id="ai-consent">위 안내를 이해했어요</label><label class="chip' + (ai.auto !== false ? ' on' : '') + '" id="ai-auto">저장할 때 자동으로 만들기</label><button class="btn small danger" id="ai-clear">키 지우기</button></div>' +
-    '<div class="hint" id="ai-status">' + (ownKey() && ai.consent3 ? '✅ 연결 준비됨: ' + esc(ai.model.replace('models/', '')) + ' (이제 저장하면 자동으로 만들어요. 안 되면 "한 줄 시험"을 눌러 보세요)' : !ai.key && freeHost ? (freeLeft() > 0 ? '✅ 키를 넣지 않아도 노트를 저장하면 만들어져요 (오늘 무료 ' + freeLeft() + '번 남음). 위 칸은 무료를 다 쓴 뒤에만 필요해요.' : '오늘 무료 ' + FREE_LIMIT + '번을 모두 썼어요. 내일 다시 와 주세요! 지금 계속 만들려면 위 칸에 내 키를 넣고 "연결 확인"을 눌러 주세요.') : '⚠️ 아직 준비되지 않았어요. 빠진 것: ' + [!ai.key ? '키' : '', !ai.model ? '모델(연결 확인을 누르세요)' : '', !ai.consent3 ? '"위 안내를 이해했어요" 체크' : ''].filter(Boolean).join(', ')) + '</div>';
+    '<div class="hint" id="ai-status">' + (ownKey() && ai.consent3 ? '✅ 연결 준비됨: ' + esc(ai.model.replace('models/', '')) + ' (이제 저장하면 자동으로 만들어요. 안 되면 "한 줄 시험"을 눌러 보세요)' : !ai.key && freeHost ? (freeLeft() > 0 ? '✅ 키를 넣지 않아도 노트를 저장하면 만들어져요 (오늘 무료 ' + freeLeft() + '번 남음). 위 칸은 무료를 다 쓴 뒤에만 필요해요.' : '오늘 ' + FREE_LIMIT + '번을 다 사용했어요. 한 줄은 직접 쓰거나 내일 다시 만들 수 있어요. 지금 만들려면 위 칸에 내 키를 넣고 "연결 확인"을 눌러 주세요.') : '⚠️ 아직 준비되지 않았어요. 빠진 것: ' + [!ai.key ? '키' : '', !ai.model ? '모델(연결 확인을 누르세요)' : '', !ai.consent3 ? '"위 안내를 이해했어요" 체크' : ''].filter(Boolean).join(', ')) + '</div>';
   // 복습 기록: 노트마다 쌓인 '떠올랐어요'와 '다시 볼래요' 횟수를 모아 보여 준다. 이 브라우저 안에서만 계산한다.
   const rv = data.notes.reduce((a, n) => ({ ok: a.ok + (n.recalled || 0), no: a.no + (n.forgot || 0) }), { ok: 0, no: 0 });
   const rvTotal = rv.ok + rv.no;
